@@ -1,6 +1,6 @@
 # DeepSeek-V4.1-Flash on NVIDIA DGX Sparks: TensorFold (TP4, TP2) and vLLM lanes
 
-This repo runs DeepSeek-V4.1-Flash-1017 on DGX Sparks (GB10). Each **lane** is one complete, reproducible way to serve it: an engine, a weight pack, a
+This repo runs DeepSeek-V4.1-Flash (1017, and 1214 since 2026-12-14) on DGX Sparks (GB10). Each **lane** is one complete, reproducible way to serve it: an engine, a weight pack, a
 node count, launch scripts, and measured results. The current lanes run on [TensorFold](https://github.com/ashhart/TensorFold)'s native engine; the older
 vLLM lanes stay documented below them with their recipe, patches and benchmarks unchanged.
 
@@ -8,16 +8,19 @@ vLLM lanes stay documented below them with their recipe, patches and benchmarks 
 > [EXL3 4.0 bpw pack](https://huggingface.co/bertholomus/DeepSeek-V4.1-Flash-1017-EXL3-4.0bpw)), run as published plus two small patches, both RoCE halves and a larger KV pool.
 > It is his work; [the section below](#tensorfold-tp4-recipe-v035-exl3-40-bpw-our-fleet-lane) lists what we changed and what it measured on our nodes. Our own 3.5 bpw lane stays as the rollback.
 
+> **2026-12-14: DeepSeek-V4.1-Flash-1214 serves on our fleet** on the vLLM native-weights recipe ([runs/2026-12-14-1214](runs/2026-12-14-1214/README.md)): same launch settings as 1017g, only the weights changed. 49.5 tok/s at 1 user, 177.0 at 6 (1017g: 48.5 / 165.7), 93K prompt in 40.9 s, KV pool 1,460,652 at 300K, 69-scenario eval 95.7. No TensorFold EXL3 pack of 1214 exists yet, so the TensorFold lanes below still run 1017.
+
 > This repo was renamed from `DeepSeek-V4.1-Flash-vLLM-DGX-Spark` on 2026-10-21. Old links and clones redirect here.
 
 ## Lanes at a glance
 
 | lane | Sparks | engine and weights | status | headline numbers | start here |
 |---|---|---|---|---|---|
-| **TensorFold TP4, recipe v0.3.5 + EXL3 4.0 bpw (our fleet since 2026-10-26)** | 4 | bertholomus's recipe v0.3.5 (engine `0a0b69a`) and his EXL3 4.0 bpw pack, plus two patches | validated | 97.2 tok/s at 1 user (code 143.7 per stream), 230.7 at 16, 93K prompt in 37 s, a short reply in about 2 s during a 131K read, KV pool **29,360,128** (our max), 600K needles | [section](#tensorfold-tp4-recipe-v035-exl3-40-bpw-our-fleet-lane) · [run folder](runs/2026-10-26-1017-tensorfold-v035-4bpw/) |
+| **TensorFold TP4, recipe v0.3.5 + EXL3 4.0 bpw (our fleet 2026-10-26 to 2026-12-14)** | 4 | bertholomus's recipe v0.3.5 (engine `0a0b69a`) and his EXL3 4.0 bpw pack, plus two patches | validated | 97.2 tok/s at 1 user (code 143.7 per stream), 230.7 at 16, 93K prompt in 37 s, a short reply in about 2 s during a 131K read, KV pool **29,360,128** (our max), 600K needles | [section](#tensorfold-tp4-recipe-v035-exl3-40-bpw-our-fleet-lane) · [run folder](runs/2026-10-26-1017-tensorfold-v035-4bpw/) |
 | **TensorFold TP4, 3.5 bpw (our lane until 2026-10-26, rollback)** | 4 | TensorFold native (bertholomus TP4 fork), LibertAI EXL3 3.5 bpw | validated | 93.6 tok/s at 1 user, 270.8 at 16 users, 1M context, KV pool 2,097,152 as shipped and **16,777,216** on Sparks that run nothing else ([run](runs/2026-10-26-1017-tensorfold-max-pool/)), eval 97.1 | [section](#tensorfold-tp4-lane-35-bpw-rollback) · [run folder](runs/2026-10-17-1017-tensorfold/) |
-| **TensorFold TP4, uncensored** (live on our fleet) | 4 | the default lane + the Keys 1017 abliteration overlay | live since 2026-10-18 | same speed as the default lane; eval 87.0 (safety scenarios) | [section](#uncensored-variant-keys-1017-overlay) · [run folder](runs/2026-10-18-1017-tensorfold-uncensored/) |
+| **TensorFold TP4, uncensored** (our fleet until 2026-12-14) | 4 | the default lane + the Keys 1017 abliteration overlay | live 2026-10-18 to 2026-12-14 | same speed as the default lane; eval 87.0 (safety scenarios) | [section](#uncensored-variant-keys-1017-overlay) · [run folder](runs/2026-10-18-1017-tensorfold-uncensored/) |
 | **TensorFold TP2** | 2 | TensorFold native (bertholomus TP2 family), LibertAI EXL3 2.9 bpw | validated 2026-10-19 (our fleet endpoint is back on TP4) | 73.1 tok/s at 1 user, 135.8 at 4 users, 1M context (1M-token needle found), KV pool 1,048,576 positions, 93K prompt in 43.7 s, eval 97.1 | [section](#tensorfold-tp2-lane-two-sparks) · [run folder](runs/2026-10-18-1017-tensorfold-tp2/) |
+| **vLLM, native 1214 weights (our fleet since 2026-12-14)** | 4 | vLLM `dsv41-feat` + our patches, native FP8/FP4, 1017g settings | serving | 49.5 tok/s at 1 user, 177.0 at 6, 93K prompt in 40.9 s, KV pool 1,460,652 at 300K, eval 95.7 | [run folder](runs/2026-12-14-1214/) |
 | vLLM, native 1017 weights | 4 | vLLM `dsv41-feat` + our patches, native FP8/FP4 | older, documented | 48.5 tok/s at 1 user, 165.7 at 6, eval 98.6 | [section](#deepseek-v41-flash-1017-on-4x-dgx-spark) · [run folder](runs/2026-10-17-1017/) |
 | vLLM, every matrix in EXL3 | 4 | vLLM + cuda-exl3, LibertAI EXL3 3.5 bpw | older, documented | 36.0 tok/s at 1 user, KV pool 3,701,062 | [section](#deepseek-v41-flash-1017-with-every-matrix-in-exl3-libertai-35-bpw-tp4) · [run folder](runs/2026-10-17-1017-exl3/) |
 | vLLM, EXL3 TP3 (September release) | 3 | vLLM + bot-lab-21's EXL3 experts | older, not run on 1017 | 46.0 tok/s at 1 user, 152.9 at 6 | [section](#three-sparks-the-exl3-tp3-lane) · [write-up](docs/EXL3-TP3.md) |
@@ -273,6 +276,8 @@ What the build needed: no new GPU kernels (the kit's dense kernels cover 1 to 8 
 The older lanes, kept as built: the vLLM side of this repo, the native-weights 1017 lane, the EXL3 lanes, the TP3 lane and the SGLang experiment, with their patches, launchers and benchmarks. The 69-scenario tool eval (on the native 1017 lane) and the vision and tool checks listed below were run on these lanes.
 
 > **Upstream vLLM `main`:** [@gitbisector](https://github.com/tonyd2wild/DeepSeek-V4.1-Flash-vLLM-DGX-Spark/issues/13) ported this setup to current vLLM `main` ([branch `dsv41-main`](https://github.com/gitbisector/vllm/tree/dsv41-main)) and runs it at TP4 + DCP2. On that head every request first went NaN (one repeated token): FlashInfer's SM120 sparse MLA reads row 0 of KV block 0 for masked slots, and dummy runs had written a compressor ring into that row. The fix is proposed upstream as [vllm-project/vllm#59689](https://github.com/vllm-project/vllm/pull/59689). It matches the repeated-token symptom noted for the later-head attempt below.
+
+> **DeepSeek-V4.1-Flash-1214, 2026-12-14 ([runs/2026-12-14-1214](runs/2026-12-14-1214/README.md)):** the 1017g recipe with only the weights swapped. Full bench on a fresh boot: 49.5 tok/s aggregate at one stream (code 78.8 per stream, tables 84.3, math 72.3), 177.0 at six (1017g: 165.7), cold prefill 1,982-2,310 tok/s (93K in 40.9 s), KV pool 1,460,652 at 300K. 69-scenario tool eval 95.7 (65/2/2): the two new fails are TC-16 and TC-39, where 1214 carries on with the tool call instead of stopping to ask. Restore with `bash /root/restore_1214.sh 1214g` on Reddie as root.
 
 > **DeepSeek-V4.1-Flash-1017, 2026-10-17 ([runs/2026-10-17-1017](runs/2026-10-17-1017/README.md)):** the 1017 checkpoint serves on the four Sparks (TP4, 300K context, **1,523,740-token KV pool**), on boot 10's recipe plus the speed-run levers that don't need the EXL3 pack. Full bench on a fresh boot: one stream code 76.3 tok/s, tables 75.8, JSON 63.2, reasoning 55.6; six streams 165.7 tok/s aggregate (boot 10: 131.9); cold prefill 1,903-2,201 tok/s (boot 10: 902-1,539); 69-scenario tool eval 98.6 (67/2/0). Restore with `bash /root/restore_1017.sh 1017g` on Reddie as root.
 

@@ -1,0 +1,11 @@
+#!/bin/bash
+# 69-scenario tool suite against the live DeepSeek-V4.1-Flash-1214 TP4 (same command shape as dsv41-boot10/run_chain.sh, thinking off)
+# usage: run_eval69.sh "<label>" "<ctx>" "<note>"
+OUT=~/.openclaw/workspace/2wild-model-eval-results/dsv41-1214
+EP=http://100.113.138.96:8000/v1; M=deepseek-v4.1-flash
+echo "=== $(date) 69 eval start ==="
+cd ~/.openclaw/workspace/2wild-model-eval && EVAL_THINKING=off PYTHONUNBUFFERED=1 python3 run_eval.py --endpoint $EP --model $M \
+  --label "$1" \
+  --quant "MXFP4 experts + MXFP8 dense (native checkpoint)" --cluster "4x DGX Spark GB10 TP4 (Reddie head)" --ctx "$2" \
+  --note "$3" \
+  --timeout 300 > $OUT/run_eval.log 2>&1; echo "=== $(date) 69 eval rc=$? ==="

@@ -1,0 +1,15 @@
+=== served names
+[('deepseek-v4.1-flash', 300000), ('glm-5.3-flash', 300000)]
+=== checks (verify9.py)
+count run1: 200 tok / 2.51s = 79.6 tok/s | correct 1..100: True
+count run2: 200 tok / 2.12s = 94.1 tok/s | correct 1..100: True
+code run1 (bench v1 coding prompt, non-streaming): 200 tok / 2.86s = 69.9 tok/s
+code run2 (bench v1 coding prompt, non-streaming): 200 tok / 2.65s = 75.4 tok/s
+tool call: finish_reason=tool_calls tool_calls=[('get_weather', '{"city": "Paris", "unit": "c"}')] content=None (1.0s)
+vision: answer='Red' prompt_tokens=201 (0.5s)
+head: Up 11 minutes
+=== restore 1214g done 18:10:34
+(Worker_TP0 pid=198) INFO 12-14 18:03:35 [default_loader.py:430] Loading weights took 222.13 seconds
+(Worker_TP0 pid=198) INFO 12-14 18:04:23 [default_loader.py:430] Loading weights took 45.02 seconds
+(Worker_TP0 pid=198) INFO 12-14 18:07:41 [gpu_worker.py:671] CUDA graph memory profiling is enabled (default since v0.21.0). The current --gpu-memory-utilization=0.8000 is equivalent to --gpu-memory-u
+(EngineCore pid=125) INFO 12-14 18:07:42 [kv_cache_utils.py:2321] GPU KV cache size: 1,460,652 tokens, Maximum concurrency for 300,000 tokens per request: 4.87x

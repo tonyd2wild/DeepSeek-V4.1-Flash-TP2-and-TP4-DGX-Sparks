@@ -1,0 +1,78 @@
+--- runs/2026-10-17-1017/launch/boot1017g-go.sh
++++ runs/2026-12-14-1214/launch/boot1214g-go.sh
+@@ -1,4 +1,9 @@
+ #!/bin/bash
++# boot1214g (2026-12-14) = boot1017g-go.sh with the model swapped to DeepSeek-V4.1-Flash-1214; every serving setting identical.
++#   Changed vs boot1017g: MODEL_DIR, ENGRAM_LOCAL_HOST (/var/tmp/engram-local/DeepSeek-V4.1-Flash-1214), the Asusi fan-out
++#   script (boot_dsv41_1214.sh -> ranks run dsv41-tp4-1214.sh) and the labels. 1214 vs 1017: config.json, tokenizer.json and
++#   tokenizer_config.json byte-identical; all 48 shards new (incl. the Engram tables in 47/48, same shapes); 256 vision tensors
++#   moved out of shard 1 in the index. Patch sets keep their 1017 names (they hold no model-specific data).
+ # boot1017g: stacked levers on top of boot1017a (one change per boot, listed at the bottom).
+ # boot1017a = boot 10 exactly (vllm-dsv41:overlay5, patch set dsv41-boot10, DSpark k=5, CUDA graphs FULL_AND_PIECEWISE,
+ #   vision + tools on, thinking off, 300K, gmu 0.80, node-local Engram rows on the workers) with the model swapped:
+@@ -6,7 +11,7 @@
+ #   Engram rows from /var/tmp/engram-local/DeepSeek-V4.1-Flash-1017, served as deepseek-v4.1-flash AND glm-5.3-flash.
+ #   EXP_NAME stays boot10 so the compile / JIT caches are reused.
+ export EXP_NAME=boot10 IMAGE=vllm-dsv41:overlay5 PATCH_NAME=dsv41-boot10 ENGRAM_LOCAL=1 GMU=0.80 MAXLEN=300000 SEQS=8 EAGER=0 CUDAGRAPH_MODE=FULL_AND_PIECEWISE SPEC=dspark SPEC_K=5 ENGRAM_DISK=1 TEXT_ONLY=0 THINKING=false PARSERS=1 RUST_FE=0
+-export MODEL_DIR=DeepSeek-V4.1-Flash-1017 ENGRAM_LOCAL_HOST=/var/tmp/engram-local/DeepSeek-V4.1-Flash-1017 SERVED_NAMES="deepseek-v4.1-flash glm-5.3-flash"
++export MODEL_DIR=DeepSeek-V4.1-Flash-1214 ENGRAM_LOCAL_HOST=/var/tmp/engram-local/DeepSeek-V4.1-Flash-1214 SERVED_NAMES="deepseek-v4.1-flash glm-5.3-flash"
+ export NCCL_EXTRA="-e MAX_JOBS=2 -e FLASHINFER_NVCC_THREADS=1 -e VLLM_USE_FLASHINFER_SAMPLER=0 -e TILELANG_CACHE_DIR=/cache/tilelang -e TRITON_CACHE_DIR=/cache/triton"
+ export VLLM_EXTRA='--block-size 128 --limit-mm-per-prompt {"image":4} --mm-processor-cache-gb 1'
+ # ---- boot1017b vs boot1017a: + NCCL_MAX_NCHANNELS=8 (speed run E01, bot-lab-21)
+@@ -24,6 +29,6 @@
+ export NCCL_EXTRA="$NCCL_EXTRA -e DSV41_INDEXER_TP_SPLIT=1"
+ # ---- boot1017g vs boot1017f: + PYTORCH_CUDA_ALLOC_CONF=expandable_segments:False (speed run f-noexpseg; the later -e overrides the launcher's :True)
+ export NCCL_EXTRA="$NCCL_EXTRA -e PYTORCH_CUDA_ALLOC_CONF=expandable_segments:False"
+-echo "boot1017g go $(date -u +%FT%TZ) model=$MODEL_DIR names=[$SERVED_NAMES] image=$IMAGE patch=$PATCH_NAME threads=${ENGRAM_THREADS:-32} extra=[$NCCL_EXTRA] gmu=$GMU maxlen=$MAXLEN seqs=$SEQS spec=$SPEC k=$SPEC_K eager=$EAGER cg=$CUDAGRAPH_MODE"
+-bash $HOME/boot_dsv41_1017.sh
++echo "boot1214g go $(date -u +%FT%TZ) model=$MODEL_DIR names=[$SERVED_NAMES] image=$IMAGE patch=$PATCH_NAME threads=${ENGRAM_THREADS:-32} extra=[$NCCL_EXTRA] gmu=$GMU maxlen=$MAXLEN seqs=$SEQS spec=$SPEC k=$SPEC_K eager=$EAGER cg=$CUDAGRAPH_MODE"
++bash $HOME/boot_dsv41_1214.sh
+ echo "boot_dsv41 exit=$? $(date -u +%FT%TZ)"
+--- runs/2026-10-17-1017/launch/dsv41-tp4-1017.sh
++++ runs/2026-12-14-1214/launch/dsv41-tp4-1214.sh
+@@ -1,8 +1,9 @@
+ #!/usr/bin/env bash
+ # dsv41-tp4.sh <rank>  — DeepSeek-V4.1-Flash TP4 across the 4 DGX Sparks (vLLM dsv41-feat branch).
+ # Tech2Wild/Kai 2026-09-10. Derived from exp-glm53-tp4-b.sh (same NCCL/fabric env, same rank map).
++# dsv41-tp4-1214.sh (2026-12-14) = dsv41-tp4-1017.sh with the MODEL_DIR default set to DeepSeek-V4.1-Flash-1214, nothing else changed.
+ # dsv41-tp4-1017.sh (2026-10-17) = dsv41-tp4.sh + two knobs, nothing else changed:
+-#   MODEL_DIR     model folder under /var/tmp/models (head) and /mnt/reddie-models (workers), default DeepSeek-V4.1-Flash-1017
++#   MODEL_DIR     model folder under /var/tmp/models (head) and /mnt/reddie-models (workers), default DeepSeek-V4.1-Flash-1214 (1017 script: -1017)
+ #   SERVED_NAMES  space-separated --served-model-name list, default "deepseek-v4.1-flash glm-5.3-flash"
+ #
+ # Rank map (worker-first launch: 3 Bluey, 2 Asusi, 1 Spark4, then 0 Reddie head):
+@@ -27,7 +28,7 @@
+ #   RUST_FE      0 (default) => VLLM_USE_RUST_FRONTEND=0
+ #   VLLM_EXTRA   extra vllm serve args;  NCCL_EXTRA extra "-e K=V" docker env pairs
+ set -euo pipefail
+-NODE_RANK="${1:?usage: dsv41-tp4-1017.sh <0|1|2|3>}"
++NODE_RANK="${1:?usage: dsv41-tp4-1214.sh <0|1|2|3>}"
+ 
+ IMAGE="${IMAGE:-vllm-dsv41:overlay1}"
+ EXP_NAME="${EXP_NAME:-boot1}"
+@@ -48,7 +49,7 @@
+ NCCL_EXTRA="${NCCL_EXTRA:-}"
+ 
+ NAME="vllm_dsv41"
+-MODEL_DIR="${MODEL_DIR:-DeepSeek-V4.1-Flash-1017}"
++MODEL_DIR="${MODEL_DIR:-DeepSeek-V4.1-Flash-1214}"
+ SERVED_NAMES="${SERVED_NAMES:-deepseek-v4.1-flash glm-5.3-flash}"
+ CACHE_HOST_PATH="/var/tmp/dsv41-vllm-cache"
+ TOK_ARGS=""
+--- runs/2026-10-17-1017/launch/boot_dsv41_1017.sh
++++ runs/2026-12-14-1214/launch/boot_dsv41_1214.sh
+@@ -1,4 +1,5 @@
+ #!/bin/bash
++# boot_dsv41_1214.sh (run on Asusi; = boot_dsv41_1017.sh with the ranks running dsv41-tp4-1214.sh, nothing else changed)
+ # boot_dsv41_1017.sh (run on Asusi; = boot_dsv41.sh + MODEL_DIR/ENGRAM_LOCAL_HOST/SERVED_NAMES forwarded, ranks run dsv41-tp4-1017.sh)
+ # boot_dsv41.sh  (run on Asusi) — worker-first TP4 boot of DeepSeek-V4.1-Flash on the 4 Sparks.
+ # Passes the same knob env (EXP_NAME GMU MAXLEN SEQS EAGER SPEC IMAGE ENGRAM_DISK TEXT_ONLY THINKING PARSERS RUST_FE VLLM_EXTRA) to every rank.
+@@ -9,7 +10,7 @@
+ done
+ echo "knobs:$KNOBS"
+ run() { # host rank
+-  if [ "$1" = "local" ]; then bash -c "export $KNOBS; bash ~/dsv41-tp4-1017.sh $2"; else $J "$1" "export $KNOBS; bash ~/dsv41-tp4-1017.sh $2"; fi
++  if [ "$1" = "local" ]; then bash -c "export $KNOBS; bash ~/dsv41-tp4-1214.sh $2"; else $J "$1" "export $KNOBS; bash ~/dsv41-tp4-1214.sh $2"; fi
+ }
+ set -e
+ echo "== rank 3 Bluey ==";  run tonyspark1@192.168.192.1 3
