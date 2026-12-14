@@ -1,0 +1,10 @@
+base bertholomus/TensorFold 59402086381a42c74d53053443224eec2790b4c5 (branch deepseek-v41-zig-tp4, the recipe v0.1.1 engine; MiaAI-Lab patches are written for this base)
+commits on top (patches/ = git format-patch of each):
+  a6bb125 Mia 0001: native FP8/MXFP4 + ring TP4 (MiaAI-Lab, Apache-2.0)
+  d183190 ours-0001: ours-0001-fix-cuda-a-launch-with-no-captured-Triton-variant-ru
+  8e7221e ours-0002: ours-0002-fix-dsv41-the-prompt-indexer-passes-each-row-block-s
+  05a6032 ours-0004: ours-0004-server-opt-in-random-seed-and-top-k
+  c34f2df mia-0017: mia-0017-g01-drafter-width-slabs
+  3c7767a mia-0013: WP2 prefill projection tile fold (MiaAI-Lab, Hector tuning)
+  2df6ea2 mia-0002 (hf_text.zig part only): tool-call arguments parsed to objects before the template (MiaAI-Lab)
+built 2026-12-14T19:01:35Z on Spark 5, CPU only: zig 0.17.0, nvcc 13.3 (nvcr.io/nvidia/pytorch:26.07-py3), zig build install native -Dtarget=aarch64-linux-gnu.2.28 -Doptimize=ReleaseFast -Dsm=121

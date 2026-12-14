@@ -1,0 +1,19 @@
+Long prompts in the engine log (rank 0, tp4-lane.log) from the start to the end of the full bench, 2026-12-14
+Every completed request with a prompt of 80,000 tokens or more, plus the bench's four cold-prefill cells.
+"request N" counts completed requests from the start. Request ids and output hashes removed.
+
+request   7  prompt=87906  tokens=4    the boot check's long prefill (checks_tf1214n.py)
+request  26  prompt=91996  tokens=141  rounds=28   not from the bench: another client on the fleet endpoint
+request  28  prompt=92312  tokens=167  rounds=33   not from the bench: another client on the fleet endpoint
+request  33  prompt=92731  tokens=121  rounds=69   not from the bench: another client on the fleet endpoint
+request 210  prompt=2950   tokens=1    bench cold prefill, 2K target
+request 211  prompt=11592  tokens=1    bench cold prefill, 8K target
+request 212  prompt=46810  tokens=1    bench cold prefill, 32K target
+request 213  prompt=93335  tokens=1    bench cold prefill, 64K target
+
+Requests 26 to 33 arrived while the bench's first cells were running (the C1-C6 cells are the bench's
+short-prompt requests between the boot checks and request 210). This engine reads a prompt in one pass
+(no chunked prefill), so while each ~92K prompt was read every other stream waited. Three bench cells
+were caught: format at C1 (2.9 tok/s, 36.6 s wall), the counting ceiling at C1 (5.6 tok/s, 43.0 s) and
+coding at C2 (4.6 tok/s per stream, 43.2 s); the cells around them took about 2 s. The same pause happens
+in normal use whenever a long prompt arrives.

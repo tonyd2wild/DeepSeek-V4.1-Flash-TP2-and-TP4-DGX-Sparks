@@ -1,0 +1,37 @@
+tonyspark2@192.168.192.2: containers: avail=117
+tonyspark4@192.168.192.4: containers: avail=116
+tonyspark3@192.168.192.3: containers: avail=116
+tonyspark1@192.168.192.1: containers: avail=116
+rank 0 (tonyspark2@192.168.192.2): free_disk=1649G mem_avail=117G 
+rank 1 (tonyspark4@192.168.192.4): free_disk=40G mem_avail=116G 
+rank 2 (tonyspark3@192.168.192.3): free_disk=95G mem_avail=116G 
+rank 3 (tonyspark1@192.168.192.1): free_disk=1302G mem_avail=116G 
+preflight: PASS
+Mon Dec 14 07:45:20 PM UTC 2026
+already has 192.168.193.2
+enP2p1s0f0np0 192.168.193.2/24
+  roceP2p1s0f0 gid[0] fe80:0000:0000:0000:4ebb:47ff:fe2b:9dec IB/RoCE v1
+  roceP2p1s0f0 gid[1] fe80:0000:0000:0000:4ebb:47ff:fe2b:9dec RoCE v2
+  roceP2p1s0f0 gid[2] 0000:0000:0000:0000:0000:ffff:c0a8:c102 IB/RoCE v1
+  roceP2p1s0f0 gid[3] 0000:0000:0000:0000:0000:ffff:c0a8:c102 RoCE v2
+already has 192.168.193.3
+enP2p1s0f0np0 192.168.193.3/24
+  roceP2p1s0f0 gid[0] fe80:0000:0000:0000:32c5:99ff:febd:2f5e IB/RoCE v1
+  roceP2p1s0f0 gid[1] fe80:0000:0000:0000:32c5:99ff:febd:2f5e RoCE v2
+  roceP2p1s0f0 gid[2] 0000:0000:0000:0000:0000:ffff:c0a8:c103 IB/RoCE v1
+  roceP2p1s0f0 gid[3] 0000:0000:0000:0000:0000:ffff:c0a8:c103 RoCE v2
+== ping from tonyspark2@192.168.192.2
+192.168.193.1 ok  192.168.193.2 ok  192.168.193.3 ok  192.168.193.4 ok  
+== ping from tonyspark3@192.168.192.3
+192.168.193.1 ok  192.168.193.2 ok  192.168.193.3 ok  192.168.193.4 ok  
+== ping from tonyspark1@192.168.192.1
+192.168.193.1 ok  192.168.193.2 ok  192.168.193.3 ok  192.168.193.4 ok  
+== ping from tonyspark4@192.168.192.4
+192.168.193.1 ok  192.168.193.2 ok  192.168.193.3 ok  192.168.193.4 ok  
+up and answering on tonyspark2@192.168.192.2:8000
+START rc=0 pool=16777216 model=1214-native engine=base bertholomus/TensorFold 59402086381a42c74d53053443224eec
+tonyspark2@192.168.192.2: avail 16 GiB
+tonyspark4@192.168.192.4: avail 17 GiB
+tonyspark3@192.168.192.3: avail 17 GiB
+tonyspark1@192.168.192.1: avail 17 GiB
+Mon Dec 14 07:47:57 PM UTC 2026

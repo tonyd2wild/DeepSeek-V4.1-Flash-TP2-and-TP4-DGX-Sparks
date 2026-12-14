@@ -1,0 +1,16 @@
+Boot checks, DeepSeek-V4.1-Flash-1214 native weights on TensorFold TP4 (tf1214n), 2026-12-14
+tools/checks_tf1214n.py on the head node right after the start (served at 19:47:57 UTC, first try),
+one request at a time, temperature 0, top_k 1, thinking off, streaming, against http://127.0.0.1:8000/v1.
+The console output was not saved to a file; these are the results recorded at the time. The long-prefill
+request is in the engine log as prompt=87906 (see long_prompts_during_bench.txt).
+
+PASS count 1-100          1..100 in order, 118.8 tok/s, ttft 0.17 s
+PASS code                 merge_intervals parses (ast), 88.3 tok/s
+PASS tool call            2 calls to get_weather (Atlanta, Miami), arguments are JSON objects
+PASS tool round trip      tool results sent back, the model answered in text
+PASS alias glm-5.3-flash  answered
+PASS long prefill         87,906 prompt tokens, TTFT 28.9 s (3,037 tok/s prefill), needle found
+ALL PASS
+
+Start: 19:45:20 to 19:47:57 UTC (launch/start_1214n_console.log), engine load 140.0 s on rank 0.
+MemAvailable after the start: 16 GiB on the head node, 17 GiB on each of the three workers.

@@ -1,0 +1,35 @@
+#!/bin/bash
+# start_tf1214n.sh [POOL]        (on Reddie as tonyspark2) start :8000 = DeepSeek-V4.1-Flash-1214 NATIVE on TensorFold
+# start_tf1214n.sh print [POOL]  print what each node would run, start nothing
+# STAGED 2026-12-14, NOT RUN. POOL = the shared KV positions (default 16,777,216 = 16 streams x 1M; ~0.87 GiB a node
+# per 1M). Refuses while vLLM (vllm_dsv41) runs on any node: stop it first with `sudo bash /root/stop_lane_1017x.sh`.
+# Then: preflight on all four nodes (read only), rail-2 addresses (/var/tmp/tf1017/rail2_all.sh add, as the 1017 TF
+# start does), the old engine log kept, recipe/scripts/serve.sh start (ranks 3,2,1 then 0; waits for /v1/models + a
+# 4-token chat; ~2-5 min: Asusi + Spark4 read their ~75 GiB weight file over NFS from Reddie).
+# Stop: bash /var/tmp/tf1214n/stop_tf1214n.sh.  Back to vLLM 1214: stop, then sudo bash /root/restore_1214.sh 1214g.
+T=/var/tmp/tf1214n
+MODE=start; [ "${1:-}" = print ] && { MODE=print; shift; }
+P=${1:-16777216}
+[[ "$P" =~ ^[0-9]+$ ]] && [ "$P" -ge 1048576 ] && [ "$P" -le 25165824 ] || { echo "POOL $P: give 1048576 .. 25165824" >&2; exit 2; }
+RUN=$T/config-run.env
+sed -e "s/__POOL__/$P/g" $T/config.env > $RUN
+export DSV41_CONFIG=$RUN
+if [ $MODE = print ]; then bash $T/recipe/scripts/serve.sh print; exit $?; fi
+source $RUN; read -ra N <<< "$NODES"
+J() { if [ "$1" = "${N[0]}" ]; then bash -c "$2"; else ssh -n -o BatchMode=yes -o ConnectTimeout=10 "$1" "$2"; fi; }
+for h in "${N[@]}"; do
+  s=$(J $h "echo containers: \$(docker ps --format '{{.Names}}' | tr '\n' ' '); echo \"avail=\$(free -g | awk '/^Mem:/{print \$7}')\"")
+  echo "$h: $(echo $s)"
+  case "$s" in *vllm_dsv41*|*glm53*) echo "REFUSED: vLLM/GLM still running on $h. Stop it first: sudo bash /root/stop_lane_1017x.sh" >&2; exit 1 ;; esac
+  a=${s##*avail=}; [ "${a:-0}" -ge "${MIN_AVAIL:-100}" ] || { echo "REFUSED: only ${a} GiB available on $h; the lane takes ~100 (MIN_AVAIL=${MIN_AVAIL:-100})" >&2; exit 1; }
+done
+bash $T/recipe/scripts/serve.sh preflight || { echo "REFUSED: preflight failed, nothing started" >&2; exit 1; }
+date -u
+/var/tmp/tf1017/rail2_all.sh add
+for h in "${N[@]}"; do J $h "L=$LOG_DIR/tp4-lane.log; [ -s \$L ] && cp \$L $LOG_DIR/tp4-lane.prev-\$(date -u +%Y%m%d-%H%M).log; true"; done
+bash $T/recipe/scripts/serve.sh start
+rc=$?
+echo "START rc=$rc pool=$P model=1214-native engine=$(head -1 $T/engine-bin/BUILD_INFO.txt | cut -c1-60)"
+for h in "${N[@]}"; do echo "$h: $(J $h "free -g | awk '/^Mem:/{print \"avail \" \$7 \" GiB\"}'")"; done
+date -u
+exit $rc
