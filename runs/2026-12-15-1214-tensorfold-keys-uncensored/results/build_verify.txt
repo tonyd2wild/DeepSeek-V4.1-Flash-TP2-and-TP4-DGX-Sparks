@@ -1,0 +1,44 @@
+# head node (ranks 0-3 into the NFS-exported tf1214k-cache)
+start 06:10:08
+rank 0: build 06:10:08, 1648G free
+06:10:10 rank 0: rank0of4-96381bd5e61fe8f7e484.bin, 80303105512 bytes, 52 entries to patch (272896000 bytes)
+{"file": "rank0of4-96381bd5e61fe8f7e484.bin", "rank": 0, "bytes": 80303105512, "sha256": "4fbe1f0d5562fe1c655854206323d1f0770752161f0c6b714d718515062d9bd3", "stock": "/var/tmp/models/tf1214n-cache/rank-cache/rank0of4-96381bd5e61fe8f7e484.bin", "sidecar": "wo_b_l10_35_1214.safetensors", "seconds": 210.5}
+rank 0: verify 06:13:41
+{"rank": 0, "file": "rank0of4-96381bd5e61fe8f7e484.bin", "size_equal": true, "index_equal": true, "patched_entries_equal_sidecar": 52, "patched_entries_mismatch": 0, "patched_bytes": 272896000, "bytes_differing_from_stock_in_patched_entries": "approx 115068650", "scale_entries_changed_vs_stock": 26, "unchanged_bytes_compared": 80030209512, "unchanged_bytes_mismatch": 0, "seconds": 167.7, "PASS": true}
+rank 1: build 06:16:31, 1573G free
+06:16:33 rank 1: rank1of4-51ab0ad4eb82def365bf.bin, 80303452234 bytes, 52 entries to patch (272896000 bytes)
+{"file": "rank1of4-51ab0ad4eb82def365bf.bin", "rank": 1, "bytes": 80303452234, "sha256": "2712cfc94aacbdc4efdc7ef8c81416a7bb1cab629890e888d010c0482d6ff1e6", "stock": "/var/tmp/models/tf1214n-cache/rank-cache/rank1of4-51ab0ad4eb82def365bf.bin", "sidecar": "wo_b_l10_35_1214.safetensors", "seconds": 191.3}
+rank 1: verify 06:19:45
+{"rank": 1, "file": "rank1of4-51ab0ad4eb82def365bf.bin", "size_equal": true, "index_equal": true, "patched_entries_equal_sidecar": 52, "patched_entries_mismatch": 0, "patched_bytes": 272896000, "bytes_differing_from_stock_in_patched_entries": "approx 113168000", "scale_entries_changed_vs_stock": 26, "unchanged_bytes_compared": 80030556234, "unchanged_bytes_mismatch": 0, "seconds": 157.7, "PASS": true}
+rank 2: build 06:22:25, 1498G free
+06:22:27 rank 2: rank2of4-c5dd450ac2c4f70a9770.bin, 80354568446 bytes, 52 entries to patch (272896000 bytes)
+{"file": "rank2of4-c5dd450ac2c4f70a9770.bin", "rank": 2, "bytes": 80354568446, "sha256": "7dd816ddf2597118effa6cef61be32d3c2033e5b6f4e0b3b12c5ebf489febcb5", "stock": "/var/tmp/models/tf1214n-cache/rank-cache/rank2of4-c5dd450ac2c4f70a9770.bin", "sidecar": "wo_b_l10_35_1214.safetensors", "seconds": 193.3}
+rank 2: verify 06:25:41
+{"rank": 2, "file": "rank2of4-c5dd450ac2c4f70a9770.bin", "size_equal": true, "index_equal": true, "patched_entries_equal_sidecar": 52, "patched_entries_mismatch": 0, "patched_bytes": 272896000, "bytes_differing_from_stock_in_patched_entries": "approx 116450881", "scale_entries_changed_vs_stock": 26, "unchanged_bytes_compared": 80081672446, "unchanged_bytes_mismatch": 0, "seconds": 156.4, "PASS": true}
+rank 3: build 06:28:20, 1424G free
+06:28:21 rank 3: rank3of4-6c5a3da0f33bd5fbf361.bin, 80354729805 bytes, 52 entries to patch (272896000 bytes)
+{"file": "rank3of4-6c5a3da0f33bd5fbf361.bin", "rank": 3, "bytes": 80354729805, "sha256": "1366f305f0e06e31bbc037c169934303d6d89fdab0dc68910affb5fb293b38f4", "stock": "/var/tmp/models/tf1214n-cache/rank-cache/rank3of4-6c5a3da0f33bd5fbf361.bin", "sidecar": "wo_b_l10_35_1214.safetensors", "seconds": 197.7}
+rank 3: verify 06:31:41
+{"rank": 3, "file": "rank3of4-6c5a3da0f33bd5fbf361.bin", "size_equal": true, "index_equal": true, "patched_entries_equal_sidecar": 52, "patched_entries_mismatch": 0, "patched_bytes": 272896000, "bytes_differing_from_stock_in_patched_entries": "approx 114518959", "scale_entries_changed_vs_stock": 25, "unchanged_bytes_compared": 80081833805, "unchanged_bytes_mismatch": 0, "seconds": 162.4, "PASS": true}
+token map same as stock
+/var/tmp/models/tf1214k-cache:
+
+/var/tmp/models/tf1214k-cache/rank-cache:
+
+1349G
+ALL_DONE 06:34:25
+
+# rank 3 node (local copy, built from its local stock copy)
+start 06:10:15
+rank 3: build 06:10:15, 1301G free
+06:10:16 rank 3: rank3of4-6c5a3da0f33bd5fbf361.bin, 80354729805 bytes, 52 entries to patch (272896000 bytes)
+{"file": "rank3of4-6c5a3da0f33bd5fbf361.bin", "rank": 3, "bytes": 80354729805, "sha256": "1366f305f0e06e31bbc037c169934303d6d89fdab0dc68910affb5fb293b38f4", "stock": "/var/tmp/tf1214n/cache/rank-cache/rank3of4-6c5a3da0f33bd5fbf361.bin", "sidecar": "wo_b_l10_35_1214.safetensors", "seconds": 196.3}
+rank 3: verify 06:13:32
+{"rank": 3, "file": "rank3of4-6c5a3da0f33bd5fbf361.bin", "size_equal": true, "index_equal": true, "patched_entries_equal_sidecar": 52, "patched_entries_mismatch": 0, "patched_bytes": 272896000, "bytes_differing_from_stock_in_patched_entries": "approx 114518959", "scale_entries_changed_vs_stock": 25, "unchanged_bytes_compared": 80081833805, "unchanged_bytes_mismatch": 0, "sha256": "1366f305f0e06e31bbc037c169934303d6d89fdab0dc68910affb5fb293b38f4", "seconds": 194.7, "PASS": true}
+token map same as stock
+/var/tmp/tf1214k/cache:
+
+/var/tmp/tf1214k/cache/rank-cache:
+
+1226G
+ALL_DONE 06:16:49

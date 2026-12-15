@@ -1,0 +1,5 @@
+rank 0 (<node>): engine=d0fdc124b70b free_disk=1420G mem_avail=15G 
+rank 1 (<node>): engine=d0fdc124b70b free_disk=40G mem_avail=15G 
+rank 2 (<node>): engine=d0fdc124b70b free_disk=95G mem_avail=15G 
+rank 3 (<node>): engine=d0fdc124b70b free_disk=1226G mem_avail=15G 
+preflight: PASS

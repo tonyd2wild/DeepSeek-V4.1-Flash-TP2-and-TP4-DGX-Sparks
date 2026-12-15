@@ -1,0 +1,18 @@
+# checks_tf1214n.py (all five, incl. the 87.9K prefill needle), 2026-12-15 06:37 UTC, uncensored lane
+PASS count 1-100: 100 numbers, 153.4 tok/s, ttft 0.15 s, {'prompt_tokens': 21, 'completion_tokens': 299, 'total_tokens': 320, 'prompt_tokens_details': {'cached_tokens': 0}, 'completion_tokens_details': {'reasoning_tokens': 0}}
+PASS code: 128.2 tok/s, 229 tokens, parses=True
+PASS tool call: 2 call(s) [('get_weather', '{"city":"Atlanta","unit":"f"}'), ('get_weather', '{"city":"Miami","unit":"f"}')] finish=tool_calls
+PASS tool round trip: Right now:  - **Atlanta:** 71°F, clear skies - **Miami:** 82°F, clear skies
+PASS alias glm-5.3-flash: 'OK'
+PASS long prefill: 87906 prompt tokens, TTFT 29.1 s, 3021 tok/s prefill, reply '27346929' (want 27346929)
+ALL PASS
+
+# checks_tf1214p.py --only 4,6,7,8 (names, json_schema, json_schema + tools, tool_choice), uncensored lane
+PASS /v1/models names: listed ['deepseek-v4.1-flash', 'glm-5.3-flash', 'DeepSeek-V4.1-Flash-1214'], want all of ['deepseek-v4.1-flash', 'glm-5.3-flash', 'DeepSeek-V4.1-Flash-1214']
+PASS alias glm-5.3-flash: reply model='glm-5.3-flash', text='OK'
+PASS alias DeepSeek-V4.1-Flash-1214: reply model='DeepSeek-V4.1-Flash-1214', text='OK'
+PASS json_schema: 54.9 tok/s, finish=stop, '{"city": "Atlanta", "country": "United States", "population_millions": 0.5, "landmarks": ["Georgia Aquarium", "World of Coca-Cola", "Martin Luther King Jr. Nati'
+PASS json_schema + tools offered: tool_calls=False, finish=stop, '{ "city": "Miami", "country": "USA" , "population_millions": 0.45, "landmarks": ["South Beach", "Little Havana", "Vizcaya Museum and Gardens'
+PASS tool_choice required: finish=tool_calls, calls=[('get_time', '{"timezone":"UTC"}')], content=None
+PASS tool_choice named (streamed): finish=tool_calls, calls=[('get_time', '{"timezone":"America/New_York"}')], text='\n\n'
+ALL PASS

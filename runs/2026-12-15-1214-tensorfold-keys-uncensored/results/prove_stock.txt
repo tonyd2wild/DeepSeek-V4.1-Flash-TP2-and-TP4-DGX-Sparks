@@ -1,0 +1,4 @@
+{"rank": 0, "file": "rank0of4-96381bd5e61fe8f7e484.bin", "index_sha20_matches_name": true, "wo_b_entries_checked": 80, "equal_to_stock_hf": 80, "mismatch": 0}
+{"rank": 1, "file": "rank1of4-51ab0ad4eb82def365bf.bin", "index_sha20_matches_name": true, "wo_b_entries_checked": 80, "equal_to_stock_hf": 80, "mismatch": 0}
+{"rank": 2, "file": "rank2of4-c5dd450ac2c4f70a9770.bin", "index_sha20_matches_name": true, "wo_b_entries_checked": 80, "equal_to_stock_hf": 80, "mismatch": 0}
+{"rank": 3, "file": "rank3of4-6c5a3da0f33bd5fbf361.bin", "index_sha20_matches_name": true, "wo_b_entries_checked": 80, "equal_to_stock_hf": 80, "mismatch": 0}

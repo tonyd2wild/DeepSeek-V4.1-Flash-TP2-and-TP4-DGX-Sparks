@@ -1,0 +1,49 @@
+before: running=0 waiting=0
+OUTAGE_START 2026-12-15T06:34:32.003Z (stop_tf1214p.sh)
+<node>: tp4-lane gone
+<node>: tp4-lane gone
+<node>: tp4-lane gone
+<node>: tp4-lane gone
+STOPPED 2026-12-15T06:34:38.084Z
+<node>: containers: avail=116
+<node>: containers: avail=116
+<node>: containers: avail=116
+<node>: containers: avail=116
+rank 0 (<node>): engine=d0fdc124b70b free_disk=1349G mem_avail=116G 
+rank 1 (<node>): engine=d0fdc124b70b free_disk=40G mem_avail=116G 
+rank 2 (<node>): engine=d0fdc124b70b free_disk=95G mem_avail=116G 
+rank 3 (<node>): engine=d0fdc124b70b free_disk=1226G mem_avail=116G 
+preflight: PASS
+Tue Dec 15 06:34:40 AM UTC 2026
+already has <ip>
+enP2p1s0f0np0 <ip>/24
+  roceP2p1s0f0 gid[0] <link-local> IB/RoCE v1
+  roceP2p1s0f0 gid[1] <link-local> RoCE v2
+  roceP2p1s0f0 gid[2] <v4-mapped> IB/RoCE v1
+  roceP2p1s0f0 gid[3] <v4-mapped> RoCE v2
+already has <ip>
+enP2p1s0f0np0 <ip>/24
+  roceP2p1s0f0 gid[0] <link-local> IB/RoCE v1
+  roceP2p1s0f0 gid[1] <link-local> RoCE v2
+  roceP2p1s0f0 gid[2] <v4-mapped> IB/RoCE v1
+  roceP2p1s0f0 gid[3] <v4-mapped> RoCE v2
+== ping from <node>
+<ip> ok  <ip> ok  <ip> ok  <ip> ok  
+== ping from <node>
+<ip> ok  <ip> ok  <ip> ok  <ip> ok  
+== ping from <node>
+<ip> ok  <ip> ok  <ip> ok  <ip> ok  
+== ping from <node>
+<ip> ok  <ip> ok  <ip> ok  <ip> ok  
+/v1/models lists: deepseek-v4.1-flash glm-5.3-flash DeepSeek-V4.1-Flash-1214 
+up and answering on <node>:8000
+START rc=0 pool=16777216 model=1214-native-keys-uncensored lane=tf1214k engine=tf1214p engine: tf1214m (bertholomus/TensorFold 5940208 + tf
+<node>: avail 15 GiB
+<node>: avail 17 GiB
+<node>: avail 17 GiB
+<node>: avail 17 GiB
+Tue Dec 15 06:37:11 AM UTC 2026
+START_RC 0 2026-12-15T06:37:11.832Z
+UP 2026-12-15T06:37:11.837Z /v1/models answers
+health 200
+SWAP_DONE rc=0

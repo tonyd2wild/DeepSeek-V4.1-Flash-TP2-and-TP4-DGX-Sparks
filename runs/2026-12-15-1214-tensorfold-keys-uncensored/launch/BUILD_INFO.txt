@@ -1,0 +1,7 @@
+tf1214p engine: tf1214m (bertholomus/TensorFold 5940208 + tf1214n 7 commits + 20 MiaAI-Lab patches @ 8ffa67d) + MiaAI-Lab patch 0005-replay-cut-aligned-positions (Apache-2.0)
+tree 192e8b94e16b0b30f703db910b6363f812cebe31 (Spark 5 ~/tf1214p/engine branch tf1214p HEAD b68e9d2)
+added on top of tf1214m (c7f442aa):
+  mia 0005-replay-cut-aligned-positions (patches/series/0021-mia-0005-replay-cut-aligned-positions.patch): adds Chunk.pos1 and aligns ch.pos to a 16-byte boundary in replayCut when (first * 8) % 16 != 0
+built 2026-12-15T00:12-00:15Z on Spark 5, CPU only (docker --cpus 6 --memory 16g --network none, caches in tmpfs): zig 0.17.0, nvcc 13.3 (nvcr.io/nvidia/pytorch:26.07-py3), zig build install native grammar -Dtarget=aarch64-linux-gnu.2.28 -Doptimize=ReleaseFast -Dnvcc=/usr/local/cuda/bin/nvcc -Dsm=121
+host tests (zig build test, CPU): 240/242 pass (same 1 stale lanes test 0.5474 vs 0.5 as tf1214n/tf1214m; 0 new failures); idle_gate (0034): 3/3 pass.
+GPU acceptance: stock 2026-12-14 evening, uncensored 2026-12-15 (see ../README.md and ../results/).

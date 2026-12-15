@@ -1,0 +1,5 @@
+rank-node rank 0 (head): MissingTritonVariant=0 fatal=0 NaN=0 panic=0 error=0
+rank-node rank 1: MissingTritonVariant=0 fatal=0 NaN=0 panic=0 error=0
+rank-node rank 2: MissingTritonVariant=0 fatal=0 NaN=0 panic=0 error=0
+rank-node rank 3: MissingTritonVariant=0 fatal=0 NaN=0 panic=0 error=0
+[tensorfold] serving deepseek-v4.1-flash at http://0.0.0.0:8000/v1 (sampling: temperature 1.0, top_p 1.0, top_k 20; drafts: on; context: 1048576; loaded in 137.9s)
