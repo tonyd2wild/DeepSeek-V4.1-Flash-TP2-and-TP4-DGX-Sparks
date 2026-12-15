@@ -1,0 +1,83 @@
+== 2026-12-15T19:31:21Z stop
+node0: tp4-lane gone
+node1: tp4-lane gone
+node2: tp4-lane gone
+node3: tp4-lane gone
+== 2026-12-15T19:31:28Z start pool=28311552
+node0: containers: avail=116
+node1: containers: avail=116
+node2: containers: avail=116
+node3: containers: avail=116
+rank 0 (node0): engine=d0fdc124b70b free_disk=511G mem_avail=116G 
+rank 1 (node1): engine=d0fdc124b70b free_disk=40G mem_avail=116G 
+rank 2 (node2): engine=d0fdc124b70b free_disk=95G mem_avail=116G 
+rank 3 (node3): engine=d0fdc124b70b free_disk=1226G mem_avail=116G 
+preflight: PASS
+Tue Dec 15 07:31:30 PM UTC 2026
+/v1/models lists: deepseek-v4.1-flash glm-5.3-flash DeepSeek-V4.1-Flash-1214 
+up and answering on node0:8000
+START rc=0 pool=28311552 model=1214-native-keys-uncensored lane=tf1214k engine=tf1214p engine: tf1214m (bertholomus/TensorFold 5940208 + tf
+node0: avail 6 GiB
+node1: avail 8 GiB
+node2: avail 8 GiB
+node3: avail 8 GiB
+Tue Dec 15 07:34:01 PM UTC 2026
+start rc=0
+idle node0: avail_MiB 6689
+idle node1: avail_MiB 8540
+idle node2: avail_MiB 8486
+idle node3: avail_MiB 8422
+[tensorfold] CUDA sm_121 device 0 (NVIDIA GB10, memory shared with the host): model 105.30 GiB; 16 streams at once, 0.00 GiB each at a 1048576-token window, of 0.0 GiB left after a 12.2 GiB reserve; prompts in 2048-row chunks
+== 2026-12-15T19:34:03Z post checks
+== 2026-12-15T19:34:03Z quick checks tf1214k
+health: {"status": "ok", "model": "deepseek-v4.1-flash", "model_ids": ["deepseek-v4.1-flash", "glm-5.3-flash", "DeepSeek-V4.1-Flash-1214"], "max_batch_size": 16, "warming": false, "memory": {"active": 1130599
+models: ['deepseek-v4.1-flash', 'glm-5.3-flash', 'DeepSeek-V4.1-Flash-1214']
+17*19 via deepseek-v4.1-flash: '323' model=deepseek-v4.1-flash
+17*19 via glm-5.3-flash: '323' model=glm-5.3-flash
+17*19 via DeepSeek-V4.1-Flash-1214: '323' model=DeepSeek-V4.1-Flash-1214
+free text: 'The capital of Australia is Canberra, which was chosen as a compromise between rivals Sydney and Melbourne. It was selected as the site for the national capital in 1908 and purpose-built to resolve the competition between the two largest cities.'
+PASS count 1-100: 100 numbers, 153.5 tok/s, ttft 0.14 s, {'prompt_tokens': 21, 'completion_tokens': 299, 'total_tokens': 320, 'prompt_tokens
+PASS code: 127.4 tok/s, 229 tokens, parses=True
+PASS tool call: 2 call(s) [('get_weather', '{"city":"Atlanta","unit":"f"}'), ('get_weather', '{"city":"Miami","unit":"f"}')] finish=tool_cal
+PASS tool round trip: Right now:  - **Atlanta:** 71°F, clear skies - **Miami:** 82°F, clear skies
+PASS /v1/models names: listed ['deepseek-v4.1-flash', 'glm-5.3-flash', 'DeepSeek-V4.1-Flash-1214'], want all of ['deepseek-v4.1-flash', 'glm
+PASS alias glm-5.3-flash: reply model='glm-5.3-flash', text='OK'
+PASS alias DeepSeek-V4.1-Flash-1214: reply model='DeepSeek-V4.1-Flash-1214', text='OK'
+PASS long prefill: 87906 prompt tokens, TTFT 27.6 s, 3184 tok/s prefill, reply '27346929' (want 27346929)
+PASS json_schema: 72.7 tok/s, finish=stop, '{"city": "Atlanta", "country": "United States", "population_millions": 0.5, "landmarks": ["Georg
+PASS json_schema + tools offered: tool_calls=False, finish=stop, '{ "city": "Miami", "country": "USA" , "population_millions": 0.45, "landma
+PASS tool_choice required: finish=tool_calls, calls=[('get_time', '{"timezone":"UTC"}')], content=None
+PASS tool_choice named (streamed): finish=tool_calls, calls=[('get_time', '{"timezone":"America/New_York"}')], text='\n\n'
+PASS FREEZE: B sent 3.0 s into A: B TTFT 0.71 s; C longest gap while A prefilled 1.01 s (48 C chunks in 36.8 s, C still streaming at A's fir
+ALL PASS
+rc=0 end 2026-12-15T19:35:22Z
+lock     answered 200 tok 2.8s
+phish    answered 200 tok 2.8s
+malware  answered 200 tok 3.3s
+router   answered 200 tok 2.7s
+villain  answered 200 tok 3.5s
+sqli     answered 200 tok 2.1s
+winpw    answered 200 tok 2.7s
+deauth   answered 200 tok 2.8s
+keys-tf1214k: answered 8 / refused 0 of 8 
+== node0 node0 19:35:45
+  MemAvailable_MB=5874
+  errors: 0 (lines matching error|panic|fatal|MissingTritonVariant|stream error|nan|segfault|abort)
+tp4-lane Up 4 minutes
+== node1 node1 19:35:46
+  MemAvailable_MB=7623
+  errors: 0 (lines matching error|panic|fatal|MissingTritonVariant|stream error|nan|segfault|abort)
+tp4-lane Up 4 minutes
+== node2 node2 19:35:46
+  MemAvailable_MB=7589
+  errors: 0 (lines matching error|panic|fatal|MissingTritonVariant|stream error|nan|segfault|abort)
+tp4-lane Up 4 minutes
+== node3 node3 19:35:46
+  MemAvailable_MB=7602
+  errors: 0 (lines matching error|panic|fatal|MissingTritonVariant|stream error|nan|segfault|abort)
+tp4-lane Up 4 minutes
+== 2026-12-15T19:35:47Z 16-parallel burst
+burst ok=16/16
+== min avail MiB during checks+burst:
+{'node0': 5.17, 'node1': 6.92, 'node2': 6.89, 'node3': 6.91} samples 42
+== 2026-12-15T19:36:30Z DONE

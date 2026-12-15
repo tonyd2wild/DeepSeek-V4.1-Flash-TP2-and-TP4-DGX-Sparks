@@ -12,7 +12,7 @@ on fully stock native weights the stock rollback. Everything older (the 1017 lan
 
 | lane | status | engine | weights | port | model ids | start / stop (on the head node) | run folder |
 |---|---|---|---|---|---|---|---|
-| **TensorFold TP4, 1214 EXL3 uncensored** (`exl1214k`) | **DEFAULT** (fleet `:8000` since 2026-12-15 16:00 UTC) | the same `tf1214p` build | [our DeepSeek-V4.1-Flash-1214 EXL3 4.0 bpw pack](https://huggingface.co/Tech2wild/DeepSeek-V4.1-Flash-1214-EXL3-4.0bpw) + Keys 1214 overlay on `layers.10-35.attn.wo_b`, re-quantized to EXL3 | 8000 | `deepseek-v4.1-flash`, `glm-5.3-flash`, `DeepSeek-V4.1-Flash-1214` | `bash <EXL_LANE_DIR>/start_exl1214k.sh 16777216` / `bash <EXL_LANE_DIR>/stop_exl1214k.sh` | [runs/2026-12-15-1214-exl3-keys-uncensored](runs/2026-12-15-1214-exl3-keys-uncensored/README.md) |
+| **TensorFold TP4, 1214 EXL3 uncensored** (`exl1214k`) | **DEFAULT** (fleet `:8000` since 2026-12-15 16:00 UTC; KV pool 32,505,856 since 19:40 UTC) | the same `tf1214p` build | [our DeepSeek-V4.1-Flash-1214 EXL3 4.0 bpw pack](https://huggingface.co/Tech2wild/DeepSeek-V4.1-Flash-1214-EXL3-4.0bpw) + Keys 1214 overlay on `layers.10-35.attn.wo_b`, re-quantized to EXL3 | 8000 | `deepseek-v4.1-flash`, `glm-5.3-flash`, `DeepSeek-V4.1-Flash-1214` | `bash <EXL_LANE_DIR>/start_exl1214k.sh 16777216` / `bash <EXL_LANE_DIR>/stop_exl1214k.sh` | [runs/2026-12-15-1214-exl3-keys-uncensored](runs/2026-12-15-1214-exl3-keys-uncensored/README.md) |
 | TensorFold TP4, 1214 uncensored (`tf1214k`) | rollback (same engine, ids and port) | TensorFold `5940208` + 28 patches (`tf1214p`) | DeepSeek-V4.1-Flash-1214 native FP8 / MXFP4 + Keys 1214 overlay on `layers.10-35.attn.wo_b` | 8000 | the same three | `bash <LANE_DIR>/start_tf1214k.sh 16777216` / `bash <LANE_DIR>/stop_tf1214k.sh` | [runs/2026-12-15-1214-tensorfold-keys-uncensored](runs/2026-12-15-1214-tensorfold-keys-uncensored/README.md) |
 | TensorFold TP4, 1214 stock (`tf1214p`) | stock rollback (same engine, ids and port) | the same `tf1214p` build | DeepSeek-V4.1-Flash-1214 native FP8 / MXFP4, stock | 8000 | the same three | `bash <LANE_DIR>/start_tf1214p.sh 16777216` / `bash <LANE_DIR>/stop_tf1214p.sh` | [runs/2026-12-15-1214-tensorfold-keys-uncensored](runs/2026-12-15-1214-tensorfold-keys-uncensored/README.md) (`launch/config.env`) |
 | vLLM TP4, 1214 stock | fallback (slower; different stack) | vLLM `dsv41-feat` + our patch set (1017g settings) | DeepSeek-V4.1-Flash-1214 native, stock | 8000 | `deepseek-v4.1-flash`, `glm-5.3-flash` | stop TensorFold first, then as root `bash <ROOT_DIR>/restore_1214.sh 1214g` | [runs/2026-12-14-1214](runs/2026-12-14-1214/README.md) |
@@ -31,11 +31,15 @@ in the run folders):
 | mean time to first token, 1 / 6 users | 0.19 / 0.75 s | 0.21 / 0.89 s | 0.29 / 0.46 s |
 | cold prefill, 11,592 / 93,335 tokens | 2,655 / 2,755 tok/s | **3,113 / 3,003 tok/s** | 2,310 / 2,280 tok/s |
 | context per request | 1,048,576 | 1,048,576 | 300,000 |
-| KV pool | 16,777,216 positions | 16,777,216 positions | 1,460,652 tokens |
+| KV pool, max measured ([2026-12-15](runs/2026-12-15-1214-kv-max/README.md); 16 x 1M = 16,777,216) | **32,505,856 positions** | 27,262,976 positions | 1,460,652 tokens |
 | structured output (`json_schema`, `tool_choice` required) | yes | yes | no |
 
 The full C1-C6 tables, the other prefill sizes and the cells that overlapped outside traffic are in the
-[EXL3 run folder](runs/2026-12-15-1214-exl3-keys-uncensored/README.md#results-2026-12-15-our-four-sparks). Stock `tf1214p` runs the
+[EXL3 run folder](runs/2026-12-15-1214-exl3-keys-uncensored/README.md#results-2026-12-15-our-four-sparks).
+The KV pool row is the largest pool each lane served with at least 6.0 GiB of MemAvailable left on every node through the
+same load test (13 checks, the refusal probe, 16 chats at once, 0 errors); still 16 chats at once with 1M context each, and the
+positions past 16 x 1M keep finished conversations' state so they resume without re-reading the prompt
+([run folder](runs/2026-12-15-1214-kv-max/README.md)). The throughput rows were measured at 16,777,216. Stock `tf1214p` runs the
 same engine on the same native weights as `tf1214k` (only `wo_b` values differ).
 
 ## Quick start (4x DGX Spark, TP4)

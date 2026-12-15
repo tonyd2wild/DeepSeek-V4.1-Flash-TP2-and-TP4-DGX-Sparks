@@ -1,0 +1,2 @@
+send 1: prompt_tokens 36040 cached_tokens 0 wall 13.27 s answer '332894' want 332894 OK
+send 2: prompt_tokens 36040 cached_tokens 34816 wall 0.81 s answer '332894' want 332894 OK

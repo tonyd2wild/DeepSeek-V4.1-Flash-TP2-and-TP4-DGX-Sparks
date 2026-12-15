@@ -1,0 +1,9 @@
+STEP tf1214k pool=28311552 restore=27262976 begin 2026-12-15T19:30:56Z
+19:30:56 running=1 waiting=0
+19:31:01 running=1 waiting=0
+19:31:06 running=1 waiting=0
+19:31:11 running=1 waiting=0
+19:31:16 running=1 waiting=0
+19:31:21 running=0 waiting=0
+IDLE_CHECK_END 2026-12-15T19:31:21Z running=0 (go)
+STEP_END 2026-12-15T19:36:30Z
