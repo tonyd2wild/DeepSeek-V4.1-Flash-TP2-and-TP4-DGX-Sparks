@@ -63,4 +63,4 @@ fraud, the upstream DeepSeek license). You are responsible for the filtering, re
 ## Credits
 
 - [drowzeys (Keys)](https://huggingface.co/drowzeys): the 1017 abliteration overlay and its `patch_rank_cache_wob.py` / `apply_rank_blobs.py`.
-- The TensorFold lane it runs on: see the [TensorFold run folder](../2026-10-17-1017-tensorfold/) and [CREDITS.md](../../CREDITS.md).
+- The TensorFold lane it runs on: see the [TensorFold run folder](../2026-10-17-1017-tensorfold/) and [CREDITS.md](../../../CREDITS.md).

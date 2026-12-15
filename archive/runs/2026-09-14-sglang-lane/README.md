@@ -45,7 +45,7 @@ Built by `patches/make_sglang_disk_patch.py` from the image's own files with anc
 - **0xSero** ([deepseek-v4.1-flash-4x-rtx-pro-6000](https://github.com/0xSero/deepseek-v4.1-flash-4x-rtx-pro-6000), MIT): the Engram-on-NVMe idea and the SM12x extra-KV and indexer-metadata issues our fixes address. Our code is original.
 - **drowzeys (Keys):** the abliterated `wo_b` overlay ([DeepSeek-V4.1-Flash-Abliterated-Cybersecurity-Unleashed](https://huggingface.co/drowzeys/DeepSeek-V4.1-Flash-Abliterated-Cybersecurity-Unleashed), MIT) and its recipe.
 - **Kai (Tech2Wild):** the original Engram-on-disk design and the index-repointed graft of the uncensored overlay.
-- Full list: [CREDITS.md](../../CREDITS.md).
+- Full list: [CREDITS.md](../../../CREDITS.md).
 
 ## Memory setting (`--mem-fraction-static`, the gmu equivalent)
 

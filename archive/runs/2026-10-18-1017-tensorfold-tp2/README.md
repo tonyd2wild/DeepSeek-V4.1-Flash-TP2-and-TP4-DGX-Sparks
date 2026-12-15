@@ -14,7 +14,7 @@ The 1017 update served by [TensorFold](https://github.com/ashhart/TensorFold)'s 
 | container | build and run | `nvcr.io/nvidia/pytorch:26.07-py3` (CUDA 13.3), Zig 0.17.0 |
 | chat template | the one from the TP4 run, byte-exact against DeepSeek's `encoding.py` | [../2026-10-17-1017-tensorfold/launch/chat_template.jinja](../2026-10-17-1017-tensorfold/launch/chat_template.jinja) |
 
-Credits are in [CREDITS.md](../../CREDITS.md).
+Credits are in [CREDITS.md](../../../CREDITS.md).
 
 ## Findings so far
 

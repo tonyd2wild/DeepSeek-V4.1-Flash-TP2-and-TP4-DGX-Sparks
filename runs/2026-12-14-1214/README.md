@@ -35,7 +35,7 @@ Only the model folder and file names ([launch-diff-vs-1017.diff](launch-diff-vs-
 
 ## Full bench (`boot1214g`, fresh boot)
 
-Prompt set v1, temperature 0, thinking off, streaming. Tokens come from the server's usage block. 1017g numbers are from [runs/2026-10-17-1017](../2026-10-17-1017/README.md), same recipe and bench.
+Prompt set v1, temperature 0, thinking off, streaming. Tokens come from the server's usage block. 1017g numbers are from [runs/2026-10-17-1017](../../archive/runs/2026-10-17-1017/README.md), same recipe and bench.
 
 **Aggregate tok/s, mean of the 8 categories:**
 

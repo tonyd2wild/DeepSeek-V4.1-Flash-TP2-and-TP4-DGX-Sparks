@@ -16,7 +16,7 @@ The first boot worked: the four ranks loaded in 107.5 s and the lane answered co
 | container | build and run | `nvcr.io/nvidia/pytorch:26.07-py3` (CUDA 13.3), Zig 0.17.0 |
 | chat template | our own Jinja template, written from DeepSeek's `encoding/encoding.py` and byte-exact against it (10/10 official cases, 267 named cases, 8,000 random conversations, 5,098 cases through TensorFold's own Jinja engine); two small documented gaps in STATUS.md | [launch/chat_template.jinja](launch/chat_template.jinja) |
 
-Credits for the people behind each piece are in [CREDITS.md](../../CREDITS.md) (TensorFold and its contributors; bertholomus for the fork, recipe and kernel kit; Lucas Peters for `b8ae0c7`; ecohash-co for the `TF_RDMA_GID` approach and the `_index_score` analysis in ashhart/TensorFold#559; LibertAI for the quantization; DeepSeek-AI for the model and the reference encoder; turboderp for the EXL3 format).
+Credits for the people behind each piece are in [CREDITS.md](../../../CREDITS.md) (TensorFold and its contributors; bertholomus for the fork, recipe and kernel kit; Lucas Peters for `b8ae0c7`; ecohash-co for the `TF_RDMA_GID` approach and the `_index_score` analysis in ashhart/TensorFold#559; LibertAI for the quantization; DeepSeek-AI for the model and the reference encoder; turboderp for the EXL3 format).
 
 ## Findings
 

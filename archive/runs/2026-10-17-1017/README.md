@@ -175,4 +175,4 @@ The levers are the same as in the 2026-09-14 speed run:
 - **ecohash-co and hyudryu:** the `expandable_segments` finding (issue #2). koldfrontier's caveat from issue #9 does not apply here, because decode all-reduces run on the RoCE path.
 - **DeepSeek:** the 1017 checkpoint.
 - **vLLM team:** `dsv41-feat`.
-- Full list: [CREDITS.md](../../CREDITS.md).
+- Full list: [CREDITS.md](../../../CREDITS.md).

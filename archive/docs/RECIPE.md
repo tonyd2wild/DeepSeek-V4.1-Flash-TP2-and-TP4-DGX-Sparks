@@ -1,6 +1,6 @@
 # Recipe: DeepSeek-V4.1-Flash on four DGX Sparks (vLLM, TP4, DSpark, CUDA graphs)
 
-This is the full path from an empty fleet to the serving endpoint. Every file it names is in this repo. The [README](../README.md) boot log records what each step fixed.
+This is the full path from an empty fleet to the serving endpoint. Every file it names is in this repo. The [README](../README-before-cleanup.md) boot log records what each step fixed.
 
 ## 0. Hardware and layout
 

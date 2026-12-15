@@ -83,7 +83,7 @@ Bertholomus's TensorFold DeepSeek-V4.1 TP4 engine `5940208` with, in order (`lau
 
 1. **tf1214n's seven** (the native-weights base, our fleet lane from 2026-12-14): Mia's AI Lab `0001` (native FP8 / MXFP4 kernels, ring
    order and links), `0017`, `0013`, the `hf_text.zig` part of `0002`, and our `0001` / `0002` / `0004`. The order, commits and commands
-   are in [the tf1214n run folder's `patches/README.md`](../2026-12-14-1214-tensorfold-native/patches/README.md).
+   are in [the tf1214n run folder's `patches/README.md`](../../archive/runs/2026-12-14-1214-tensorfold-native/patches/README.md).
 2. **Twenty more from Mia's AI Lab** (tf1214m), from
    [MiaAI-Lab/DeepSeek-V4.1-Flash-1017-4x-DGX-Sparks-TensorFold](https://github.com/MiaAI-Lab/DeepSeek-V4.1-Flash-1017-4x-DGX-Sparks-TensorFold)
    `zig/patches/` at `8ffa67d` (Apache-2.0), referenced, not copied: `0008`, `0010`, `0014`, `0015`, `0016`, `0021`, `0022`, `0023`, `0025`,
@@ -166,7 +166,7 @@ The stock rank files (`/var/tmp/tf1214n/cache`, `/var/tmp/models/tf1214n-cache`)
 ## Reproduce
 
 1. **Stock lane first.** Build the inputs (model folder, Engram tables, per-rank weight files, token map, kit) as in the
-   [tf1214n run folder](../2026-12-14-1214-tensorfold-native/README.md#reproduce), and the `tf1214p` engine as above. `start_tf1214p.sh`
+   [tf1214n run folder](../../archive/runs/2026-12-14-1214-tensorfold-native/README.md#reproduce), and the `tf1214p` engine as above. `start_tf1214p.sh`
    must serve before you patch anything.
 2. **Overlay:** accept the agreement on the
    [Hugging Face page](https://huggingface.co/drowzeys/keys-DeepSeekv4.1-1214-unleashed-diablo), then

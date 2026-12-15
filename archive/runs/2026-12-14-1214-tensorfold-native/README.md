@@ -2,7 +2,7 @@
 
 `deepseek-ai/DeepSeek-V4.1-Flash-1214` with its weights exactly as DeepSeek published them (FP8 dense layers, MXFP4 routed experts,
 no re-quantization, stock), served by TensorFold's native engine across our four DGX Sparks (TP4). It replaced the
-[vLLM 1214 lane](../2026-12-14-1214/README.md) on the fleet endpoint the same day, after about two hours.
+[vLLM 1214 lane](../../../runs/2026-12-14-1214/README.md) on the fleet endpoint the same day, after about two hours.
 
 **Status: serving since 2026-12-14 about 19:48 UTC on `:8000`.**
 - Served as `deepseek-v4.1-flash` and `glm-5.3-flash`, so clients did not change. Thinking is off by default.
@@ -75,7 +75,7 @@ reference only. The same pause happens in real use whenever a long prompt arrive
 
 **Against the other lanes** (all from this repo's own runs):
 
-| measured on our four Sparks | **this lane** (1214 native, TensorFold) | vLLM, 1214 native ([`boot1214g`](../2026-12-14-1214/README.md)) | TensorFold v0.3.5, 1017 EXL3 4.0 bpw ([run](../2026-10-26-1017-tensorfold-v035-4bpw/README.md)) |
+| measured on our four Sparks | **this lane** (1214 native, TensorFold) | vLLM, 1214 native ([`boot1214g`](../../../runs/2026-12-14-1214/README.md)) | TensorFold v0.3.5, 1017 EXL3 4.0 bpw ([run](../2026-10-26-1017-tensorfold-v035-4bpw/README.md)) |
 |---|---|---|---|
 | aggregate tok/s at C1, 8-category mean | **60.7** (68.9 without the stalled cell) | 49.5 | 97.2 |
 | per-stream tok/s at C1, 8-category mean | **68.2** | 55.4 | 110.4 |
@@ -164,7 +164,7 @@ bash /var/tmp/tf1214n/stop_tf1214n.sh && sudo bash /root/restore_1214.sh 1214g
 bash /var/tmp/tf1214n/stop_tf1214n.sh && bash /var/tmp/tf4/start_fleet_v035_ablit.sh 29360128
 ```
 
-`restore_1214.sh` is in [`../2026-12-14-1214/tools/`](../2026-12-14-1214/tools/).
+`restore_1214.sh` is in [`../2026-12-14-1214/tools/`](../../../runs/2026-12-14-1214/tools/).
 
 ## Reproduce
 
@@ -204,4 +204,4 @@ kept exactly as they ran; their "staged, not run" header lines were written befo
 - `results/`: the bench (`report.md`, `bench-tf1214n.md`, `bench-tf1214n.json`, `bench.txt`), `boot_checks.txt`,
   `long_prompts_during_bench.txt`
 
-Credits for this lane are in [CREDITS.md](../../CREDITS.md).
+Credits for this lane are in [CREDITS.md](../../../CREDITS.md).
