@@ -1,0 +1,41 @@
+rank 0: copy rank0of4-18024a04ce850c33693a.bin 15:38:29, 792 GiB free
+rank 0: patch 15:39:05
+PATCHED /var/tmp/models/exl1214k-cache/rank-cache/rank0of4-18024a04ce850c33693a.bin.part tensors 78
+rank 0: full verify 15:39:06
+{"file": "rank0of4-18024a04ce850c33693a.bin.part", "size_equal": true, "rows": 78, "rows_equal_blob": 78, "rows_differ_from_stock": 78, "unpatched_bytes_compared": 75454668514, "unpatched_spans_differ": 0, "patched_bytes": 204818432, "covered_all_bytes": true, "seconds": 231.8, "PASS": true}
+rank 0: done 15:42:58
+rank 1: copy rank1of4-2629be88734911a05c18.bin 15:42:58, 721 GiB free
+rank 1: patch 15:43:23
+PATCHED /var/tmp/models/exl1214k-cache/rank-cache/rank1of4-2629be88734911a05c18.bin.part tensors 78
+rank 1: full verify 15:43:24
+{"file": "rank1of4-2629be88734911a05c18.bin.part", "size_equal": true, "rows": 78, "rows_equal_blob": 78, "rows_differ_from_stock": 78, "unpatched_bytes_compared": 75455188216, "unpatched_spans_differ": 0, "patched_bytes": 204818432, "covered_all_bytes": true, "seconds": 234.1, "PASS": true}
+rank 1: done 15:47:18
+rank 2: copy rank2of4-9a16440612a1dcdeed60.bin 15:47:18, 651 GiB free
+rank 2: patch 15:47:45
+PATCHED /var/tmp/models/exl1214k-cache/rank-cache/rank2of4-9a16440612a1dcdeed60.bin.part tensors 78
+rank 2: full verify 15:47:45
+{"file": "rank2of4-9a16440612a1dcdeed60.bin.part", "size_equal": true, "rows": 78, "rows_equal_blob": 78, "rows_differ_from_stock": 78, "unpatched_bytes_compared": 75494778222, "unpatched_spans_differ": 0, "patched_bytes": 204818432, "covered_all_bytes": true, "seconds": 228.7, "PASS": true}
+rank 2: done 15:51:34
+rank 3: copy rank3of4-077fce8414912c94cb24.bin 15:51:34, 580 GiB free
+rank 3: patch 15:52:01
+PATCHED /var/tmp/models/exl1214k-cache/rank-cache/rank3of4-077fce8414912c94cb24.bin.part tensors 78
+rank 3: full verify 15:52:01
+{"file": "rank3of4-077fce8414912c94cb24.bin.part", "size_equal": true, "rows": 78, "rows_equal_blob": 78, "rows_differ_from_stock": 78, "unpatched_bytes_compared": 75495020235, "unpatched_spans_differ": 0, "patched_bytes": 204818432, "covered_all_bytes": true, "seconds": 228.9, "PASS": true}
+rank 3: done 15:55:50
+ALL_DONE 15:55:50
+/var/tmp/models/exl1214k-cache:
+total 868
+drwxrwxr-x  3 user user   4096 Dec 15 15:55 .
+drwxrwxr-x 18 user user   4096 Dec 15 15:38 ..
+-rw-r--r--  1 user user 874691 Dec 15 14:12 dsv41_token_map.json
+drwxrwxr-x  2 user user   4096 Dec 15 15:55 rank-cache
+
+/var/tmp/models/exl1214k-cache/rank-cache:
+total 295624000
+drwxrwxr-x 2 user user        4096 Dec 15 15:55 .
+drwxrwxr-x 3 user user        4096 Dec 15 15:55 ..
+-rw-rw-r-- 1 user user 75659486946 Dec 15 15:39 rank0of4-18024a04ce850c33693a.bin
+-rw-rw-r-- 1 user user 75660006648 Dec 15 15:43 rank1of4-2629be88734911a05c18.bin
+-rw-rw-r-- 1 user user 75699596654 Dec 15 15:47 rank2of4-9a16440612a1dcdeed60.bin
+-rw-rw-r-- 1 user user 75699838667 Dec 15 15:52 rank3of4-077fce8414912c94cb24.bin
+/dev/nvme0n1p2  3.7T  3.0T  511G  86% /

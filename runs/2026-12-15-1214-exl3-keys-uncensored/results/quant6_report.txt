@@ -1,0 +1,6 @@
+layers.1.engram.wkv K=6 in=6144 out=25600 trellis=(384, 1600, 96) torch.int16 suh=(6144,) svh=(25600,) mul1=2212286765 nmse_decode=3.397e-04 nmse_q=3.395e-04 fallback=True out_scales=True
+layers.14.engram.wkv K=6 in=6144 out=25600 trellis=(384, 1600, 96) torch.int16 suh=(6144,) svh=(25600,) mul1=2212286765 nmse_decode=3.725e-04 nmse_q=3.723e-04 fallback=True out_scales=True
+layers.2.attn.indexer.wk K=8 in=512 out=128 trellis=(32, 8, 128) torch.int16 suh=(512,) svh=(128,) mul1=2212286765 nmse_decode=2.843e-05 nmse_q=2.796e-05 fallback=True out_scales=True
+layers.8.attn.indexer.wk K=8 in=512 out=128 trellis=(32, 8, 128) torch.int16 suh=(512,) svh=(128,) mul1=2212286765 nmse_decode=2.333e-05 nmse_q=2.336e-05 fallback=True out_scales=True
+layers.14.attn.indexer.wk K=8 in=512 out=128 trellis=(32, 8, 128) torch.int16 suh=(512,) svh=(128,) mul1=2212286765 nmse_decode=2.316e-05 nmse_q=2.293e-05 fallback=True out_scales=True
+layers.20.attn.indexer.wk K=8 in=512 out=128 trellis=(32, 8, 128) torch.int16 suh=(512,) svh=(128,) mul1=2212286765 nmse_decode=2.147e-05 nmse_q=2.125e-05 fallback=True out_scales=True

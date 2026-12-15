@@ -1,0 +1,1 @@
+{"file": "rank3of4-077fce8414912c94cb24.bin.part", "size_equal": true, "rows": 78, "rows_equal_blob": 78, "rows_differ_from_stock": 78, "unpatched_bytes_compared": 75495020235, "unpatched_spans_differ": 0, "patched_bytes": 204818432, "covered_all_bytes": true, "seconds": 228.9, "PASS": true}

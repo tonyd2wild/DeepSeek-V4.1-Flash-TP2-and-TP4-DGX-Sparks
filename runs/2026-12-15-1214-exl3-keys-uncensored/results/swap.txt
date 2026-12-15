@@ -1,0 +1,40 @@
+SWAP_BEGIN 2026-12-15T15:57:05Z
+pre <RANK0_USER>@<RANK0_FABRIC_IP>: avail_MB=15044
+pre <RANK1_USER>@<RANK1_FABRIC_IP>: avail_MB=16702
+pre <RANK2_USER>@<RANK2_FABRIC_IP>: avail_MB=16602
+pre <RANK3_USER>@<RANK3_FABRIC_IP>: avail_MB=16706
+live before: {"status": "ok", "model": "deepseek-v4.1-flash", "model_ids": ["deepseek-v4.1-flash", "glm-5.3-flash", "DeepSeek-V4.1-Flash-1214"], "max_batch_size": 16, "warming": false, "memory": {"active": 103144313896, "cache": 0, "peak": 103144313896}, "live": {"connections": 0, "waiting": 0, "decode_tokens_per_second": 0.0, "prefill_tokens_per_second": 0.0}}
+STOP_TF1214K_BEGIN 2026-12-15T15:57:07Z
+<RANK0_USER>@<RANK0_FABRIC_IP>: tp4-lane gone
+<RANK1_USER>@<RANK1_FABRIC_IP>: tp4-lane gone
+<RANK2_USER>@<RANK2_FABRIC_IP>: tp4-lane gone
+<RANK3_USER>@<RANK3_FABRIC_IP>: tp4-lane gone
+STOP_TF1214K_DONE 2026-12-15T15:57:12Z (outage starts)
+stopped <RANK0_USER>@<RANK0_FABRIC_IP>: avail_MB=119753
+stopped <RANK1_USER>@<RANK1_FABRIC_IP>: avail_MB=119732
+stopped <RANK2_USER>@<RANK2_FABRIC_IP>: avail_MB=119656
+stopped <RANK3_USER>@<RANK3_FABRIC_IP>: avail_MB=119745
+START_EXL1214K_BEGIN 2026-12-15T15:57:19Z
+<RANK0_USER>@<RANK0_FABRIC_IP>: containers: avail=116
+<RANK1_USER>@<RANK1_FABRIC_IP>: containers: avail=116
+<RANK2_USER>@<RANK2_FABRIC_IP>: containers: avail=116
+<RANK3_USER>@<RANK3_FABRIC_IP>: containers: avail=116
+rank 0 (<RANK0_USER>@<RANK0_FABRIC_IP>): engine=d0fdc124b70b free_disk=511G mem_avail=116G 
+rank 1 (<RANK1_USER>@<RANK1_FABRIC_IP>): engine=d0fdc124b70b free_disk=40G mem_avail=116G 
+rank 2 (<RANK2_USER>@<RANK2_FABRIC_IP>): engine=d0fdc124b70b free_disk=95G mem_avail=116G 
+rank 3 (<RANK3_USER>@<RANK3_FABRIC_IP>): engine=d0fdc124b70b free_disk=1226G mem_avail=116G 
+preflight: PASS
+Tue Dec 15 03:57:22 PM UTC 2026
+/v1/models lists: deepseek-v4.1-flash glm-5.3-flash DeepSeek-V4.1-Flash-1214 
+up and answering on <RANK0_USER>@<RANK0_FABRIC_IP>:8000
+START rc=0 pool=16777216 model=1214-EXL3-4.0bpw-keys-uncensored lane=exl1214k engine=tf1214p engine: tf1214m (bertholomus/TensorFold 5940208 + tf
+<RANK0_USER>@<RANK0_FABRIC_IP>: avail 21 GiB
+<RANK1_USER>@<RANK1_FABRIC_IP>: avail 22 GiB
+<RANK2_USER>@<RANK2_FABRIC_IP>: avail 22 GiB
+<RANK3_USER>@<RANK3_FABRIC_IP>: avail 22 GiB
+Tue Dec 15 04:00:32 PM UTC 2026
+START_EXL1214K_DONE rc=0 2026-12-15T16:00:32Z
+health: {"status": "ok", "model": "deepseek-v4.1-flash", "model_ids": ["deepseek-v4.1-flash", "glm-5.3-flash", "DeepSeek-V4.1-Flash-1214"], "max_batch_size": 16, "warming": false, "memory": {"active": 97034553860, "cache": 0, "peak": 97034553860}, "live": {"connections": 0, "waiting": 0, "decode_tokens_per_
+models: ['deepseek-v4.1-flash', 'glm-5.3-flash', 'DeepSeek-V4.1-Flash-1214']
+17*19: 323
+SWAP_END 2026-12-15T16:00:33Z

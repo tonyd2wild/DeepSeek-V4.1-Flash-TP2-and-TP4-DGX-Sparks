@@ -1,35 +1,42 @@
 # DeepSeek-V4.1-Flash-1214 on 4x NVIDIA DGX Spark (TensorFold TP4)
 
 This repo is how we serve DeepSeek-V4.1-Flash-1214 on four DGX Sparks (GB10) as one OpenAI-compatible endpoint: TensorFold's native
-Zig engine, tensor-parallel over the four nodes, reading DeepSeek's own FP8 / MXFP4 weights, with 1M tokens of context per request.
-Each **lane** is a complete, reproducible way to serve the model: an engine build, weights, launch scripts and measured results, all in
-one run folder. The fleet default is the uncensored lane (stock weights plus the Keys 1214 `wo_b` overlay); the same engine on fully stock
-weights is the one-command rollback. Everything older (the 1017 lanes, EXL3 packs, TP2, the vLLM and SGLang eras) is in
+Zig engine, tensor-parallel over the four nodes, reading either our EXL3 4.0 bpw pack or DeepSeek's own FP8 / MXFP4 weights, with 1M
+tokens of context per request. Each **lane** is a complete, reproducible way to serve the model: an engine build, weights, launch scripts
+and measured results, all in one run folder. The fleet default is the EXL3 uncensored lane (our 1214 EXL3 4.0 bpw pack plus the Keys
+1214 `wo_b` overlay re-quantized to EXL3); the same engine on the native weights with the same overlay is the one-command rollback, and
+on fully stock native weights the stock rollback. Everything older (the 1017 lanes and packs, TP2, the vLLM and SGLang eras) is in
 [`archive/`](archive/).
 
 ## Current lanes
 
 | lane | status | engine | weights | port | model ids | start / stop (on the head node) | run folder |
 |---|---|---|---|---|---|---|---|
-| **TensorFold TP4, 1214 uncensored** | **DEFAULT** (fleet `:8000` since 2026-12-15) | TensorFold `5940208` + 28 patches (`tf1214p`) | DeepSeek-V4.1-Flash-1214 native FP8 / MXFP4 + Keys 1214 overlay on `layers.10-35.attn.wo_b` | 8000 | `deepseek-v4.1-flash`, `glm-5.3-flash`, `DeepSeek-V4.1-Flash-1214` | `bash <LANE_DIR>/start_tf1214k.sh 16777216` / `bash <LANE_DIR>/stop_tf1214k.sh` | [runs/2026-12-15-1214-tensorfold-keys-uncensored](runs/2026-12-15-1214-tensorfold-keys-uncensored/README.md) |
-| TensorFold TP4, 1214 stock | rollback (same engine, ids and port) | the same `tf1214p` build | DeepSeek-V4.1-Flash-1214 native FP8 / MXFP4, stock | 8000 | the same three | `bash <LANE_DIR>/start_tf1214p.sh 16777216` / `bash <LANE_DIR>/stop_tf1214p.sh` | [runs/2026-12-15-1214-tensorfold-keys-uncensored](runs/2026-12-15-1214-tensorfold-keys-uncensored/README.md) (`launch/config.env`) |
+| **TensorFold TP4, 1214 EXL3 uncensored** (`exl1214k`) | **DEFAULT** (fleet `:8000` since 2026-12-15 16:00 UTC) | the same `tf1214p` build | [our DeepSeek-V4.1-Flash-1214 EXL3 4.0 bpw pack](https://huggingface.co/Tech2wild/DeepSeek-V4.1-Flash-1214-EXL3-4.0bpw) + Keys 1214 overlay on `layers.10-35.attn.wo_b`, re-quantized to EXL3 | 8000 | `deepseek-v4.1-flash`, `glm-5.3-flash`, `DeepSeek-V4.1-Flash-1214` | `bash <EXL_LANE_DIR>/start_exl1214k.sh 16777216` / `bash <EXL_LANE_DIR>/stop_exl1214k.sh` | [runs/2026-12-15-1214-exl3-keys-uncensored](runs/2026-12-15-1214-exl3-keys-uncensored/README.md) |
+| TensorFold TP4, 1214 uncensored (`tf1214k`) | rollback (same engine, ids and port) | TensorFold `5940208` + 28 patches (`tf1214p`) | DeepSeek-V4.1-Flash-1214 native FP8 / MXFP4 + Keys 1214 overlay on `layers.10-35.attn.wo_b` | 8000 | the same three | `bash <LANE_DIR>/start_tf1214k.sh 16777216` / `bash <LANE_DIR>/stop_tf1214k.sh` | [runs/2026-12-15-1214-tensorfold-keys-uncensored](runs/2026-12-15-1214-tensorfold-keys-uncensored/README.md) |
+| TensorFold TP4, 1214 stock (`tf1214p`) | stock rollback (same engine, ids and port) | the same `tf1214p` build | DeepSeek-V4.1-Flash-1214 native FP8 / MXFP4, stock | 8000 | the same three | `bash <LANE_DIR>/start_tf1214p.sh 16777216` / `bash <LANE_DIR>/stop_tf1214p.sh` | [runs/2026-12-15-1214-tensorfold-keys-uncensored](runs/2026-12-15-1214-tensorfold-keys-uncensored/README.md) (`launch/config.env`) |
 | vLLM TP4, 1214 stock | fallback (slower; different stack) | vLLM `dsv41-feat` + our patch set (1017g settings) | DeepSeek-V4.1-Flash-1214 native, stock | 8000 | `deepseek-v4.1-flash`, `glm-5.3-flash` | stop TensorFold first, then as root `bash <ROOT_DIR>/restore_1214.sh 1214g` | [runs/2026-12-14-1214](runs/2026-12-14-1214/README.md) |
 
-Only one lane serves at a time: they share the four Sparks and port 8000. `<LANE_DIR>` is where you put the run folder's `launch/`
-files on the head node (ours: `/var/tmp/tf1214p`). Node addresses and users in the configs are placeholders.
+Only one lane serves at a time: they share the four Sparks and port 8000. `<LANE_DIR>` and `<EXL_LANE_DIR>` are where you put the run
+folders' `launch/` files on the head node (ours: `/var/tmp/tf1214p` and `/var/tmp/exl1214k`). Node addresses and users in the configs are
+placeholders.
 
-Measured (2026-12-14 / 2026-12-15, our four Sparks; details in the run folders):
+Measured (2026-12-14 / 2026-12-15, our four Sparks; prompt set v1, the 8 real-prompt categories, temperature 0, thinking off; details
+in the run folders):
 
-| | TensorFold 1214 (`tf1214p`, stock or uncensored) | vLLM 1214 |
-|---|---|---|
-| decode, 1 user: counting / code | 153.4 / 128.2 tok/s | 88.9 / 78.8 tok/s |
-| 88K-93K prompt (prefill) | 3,021 tok/s (87.9K in 29.1 s) | 2,280 tok/s (93K in 40.9 s) |
-| context per request | 1,048,576 | 300,000 |
-| KV pool | 16,777,216 positions | 1,460,652 tokens |
-| structured output (`json_schema`, `tool_choice` required) | yes | no |
+| | TensorFold EXL3 uncensored (`exl1214k`, default) | TensorFold native uncensored (`tf1214k`) | vLLM 1214 |
+|---|---|---|---|
+| aggregate tok/s, 1 / 2 / 4 / 6 users | **94.7 / 131.7 / 174.0 / 194.0** | 85.1 / 105.8 / 149.9 / 163.6 | 49.5 / 85.2 / 136.7 / 177.0 |
+| per-stream tok/s, 1 user | **108.7** | 97.4 | 55.4 |
+| mean time to first token, 1 / 6 users | 0.19 / 0.75 s | 0.21 / 0.89 s | 0.29 / 0.46 s |
+| cold prefill, 11,592 / 93,335 tokens | 2,655 / 2,755 tok/s | **3,113 / 3,003 tok/s** | 2,310 / 2,280 tok/s |
+| context per request | 1,048,576 | 1,048,576 | 300,000 |
+| KV pool | 16,777,216 positions | 16,777,216 positions | 1,460,652 tokens |
+| structured output (`json_schema`, `tool_choice` required) | yes | yes | no |
 
-TensorFold figures are the uncensored lane's boot checks (stock `tf1214p` measured within a few percent of them); vLLM's are from its
-bench run. Single stream, thinking off.
+The full C1-C6 tables, the other prefill sizes and the cells that overlapped outside traffic are in the
+[EXL3 run folder](runs/2026-12-15-1214-exl3-keys-uncensored/README.md#results-2026-12-15-our-four-sparks). Stock `tf1214p` runs the
+same engine on the same native weights as `tf1214k` (only `wo_b` values differ).
 
 ## Quick start (4x DGX Spark, TP4)
 
@@ -45,17 +52,27 @@ bench run. Single stream, thinking off.
 5. **Uncensored:** accept the agreement on the Keys
    [Hugging Face page](https://huggingface.co/drowzeys/keys-DeepSeekv4.1-1214-unleashed-diablo), download the sidecar, build and verify
    the patched weight files with `tools/keys1214_tf_patch.py` (never in place), then `bash stop_tf1214p.sh && bash start_tf1214k.sh 16777216`.
+6. **EXL3 (the default):** download [our 1214 EXL3 4.0 bpw pack](https://huggingface.co/Tech2wild/DeepSeek-V4.1-Flash-1214-EXL3-4.0bpw),
+   apply the four TensorFold pack fixes, re-quantize the Keys sidecar's `wo_b` to EXL3 with ExLlamaV3, write it into copies of the EXL3
+   weight files and verify them byte for byte, then `bash <EXL_LANE_DIR>/swap_to_exl1214k.sh`.
 
-The run folder's README has every command in order.
+Each run folder's README has every command in order: steps 1-5 in the
+[`tf1214k` folder](runs/2026-12-15-1214-tensorfold-keys-uncensored/README.md#reproduce), step 6 in the
+[EXL3 folder](runs/2026-12-15-1214-exl3-keys-uncensored/README.md#reproduce).
 
-## Rollback
+## Switch and rollback
 
-All TensorFold lanes run in a container named `tp4-lane`, so any stop script stops any of them. On the head node:
+All TensorFold lanes run in a container named `tp4-lane`, so any stop script stops any of them. Each switch takes about 3-5 minutes. On
+the head node:
 
 ```bash
-# uncensored -> stock (same engine, ids and port; about 3-5 minutes)
-bash <LANE_DIR>/stop_tf1214k.sh && bash <LANE_DIR>/start_tf1214p.sh 16777216
-# stock -> uncensored
+# EXL3 uncensored (default) -> native uncensored (same engine, ids and port)
+bash <EXL_LANE_DIR>/swap_back_tf1214k.sh       # = stop_exl1214k.sh, then start_tf1214k.sh 16777216
+# native uncensored -> EXL3 uncensored
+bash <EXL_LANE_DIR>/swap_to_exl1214k.sh        # = stop_tf1214k.sh, then start_exl1214k.sh 16777216
+# any TensorFold lane -> stock native
+bash <EXL_LANE_DIR>/stop_exl1214k.sh && bash <LANE_DIR>/start_tf1214p.sh 16777216
+# stock native -> native uncensored
 bash <LANE_DIR>/stop_tf1214p.sh && bash <LANE_DIR>/start_tf1214k.sh 16777216
 # any TensorFold lane -> vLLM 1214 (its pre-launch check refuses while tp4-lane runs)
 bash <LANE_DIR>/stop_tf1214p.sh && sudo bash <ROOT_DIR>/restore_1214.sh 1214g   # as root
@@ -63,17 +80,21 @@ bash <LANE_DIR>/stop_tf1214p.sh && sudo bash <ROOT_DIR>/restore_1214.sh 1214g   
 
 ## Known limits
 
+- **The EXL3 lane reads cold prompts 8-23% slower than the native lanes** (2,755 vs 3,003 tok/s at 93K tokens, 1,874 vs 2,431 at 3K),
+  in exchange for higher throughput at every concurrency and about 6 GB more free memory per node.
 - **Long prompts slow everyone while they are read.** Resumable prefill (`TF_DS_PREFILL_YIELD`) lets short chats and running streams
-  through between 2,048-row chunks (a short chat answered in under 1 s during an 85K read), but the read itself takes about 30 s per
+  through between 2,048-row chunks (a short chat answered in under 1 s during an 85K read), but the read itself takes about 30-34 s per
   90K tokens. The older `tf1214n` build had no yield at all (other streams froze for the whole read).
 - **Structured output** (`response_format` `json_schema`, `tool_choice` required / named) works on `tf1214p`; it did not on `tf1214n`
   or on the vLLM lane.
-- No video input. Image input has not been re-checked on the 1214 TensorFold lanes.
-- Two workers read their ~80 GB weight file from the head over NFS at start, so a restart takes a few minutes.
+- No video input. Image input has not been re-checked on the 1214 TensorFold lanes (the EXL3 lane reads DeepSeek's original BF16 vision
+  tower).
+- Workers read their weight file (75-80 GB) from the head over NFS at start (all three on the EXL3 lane, two on the native lanes), so a
+  restart takes a few minutes.
 - The uncensored lane answers requests a stock model refuses, including offensive security; the 1017 uncensored lane lost its tool-eval
   points in the safety scenarios. Use the stock lane for agents that act on untrusted content.
-- Not yet run on the 1214 TensorFold lanes: the full C1-C6 bench on `tf1214p` (`tf1214m`, the same build without `0021`, measured
-  C1 84.6 / C6 160.2) and the 69-scenario tool eval.
+- Not yet run on the 1214 TensorFold lanes: the 69-scenario tool eval. The EXL3 lane's six re-encoded modules and its `wo_b` were
+  quantized without calibration data (ExLlamaV3's no-Hessian path; measured error in its run folder).
 
 ## Credits
 
@@ -81,20 +102,26 @@ The full list with links and licenses is in [CREDITS.md](CREDITS.md); third-part
 [`third_party/`](third_party/).
 
 - **DeepSeek-AI:** DeepSeek-V4.1-Flash and its 1017 and 1214 updates (MIT).
+- **turboderp:** [ExLlamaV3](https://github.com/turboderp-org/exllamav3) (MIT), the EXL3 format and quantizer behind our 1214 pack and
+  the default lane's `wo_b` re-quantization; **anoane:** its DeepSeek V4.1 support
+  ([#449](https://github.com/turboderp-org/exllamav3/pull/449)). Our pack:
+  [Tech2wild/DeepSeek-V4.1-Flash-1214-EXL3-4.0bpw](https://huggingface.co/Tech2wild/DeepSeek-V4.1-Flash-1214-EXL3-4.0bpw) (MIT).
 - **drowzeys (Keys):** the 1214 `wo_b` abliteration overlay,
   [keys-DeepSeekv4.1-1214-unleashed-diablo](https://huggingface.co/drowzeys/keys-DeepSeekv4.1-1214-unleashed-diablo) (MIT). It is gated
-  behind a **Responsible Use Agreement**: accept it on Hugging Face before downloading. It is not redistributed here. Also the earlier
-  1017 and September overlays behind the archived uncensored lanes.
+  behind a **Responsible Use Agreement**: accept it on Hugging Face before downloading. It is not redistributed here, nor is its EXL3
+  re-quantization. Also the earlier 1017 and September overlays behind the archived uncensored lanes, and the 1017 repository's
+  `patch_rank_cache_wob.py` / `apply_rank_blobs.py`, which the EXL3 lane runs from the downloaded copy.
 - **bertholomus (BertholomusAI, Albert Lee):** the TensorFold DeepSeek-V4.1 TP4 engine (`deepseek-v41-zig-tp4`, `5940208`), the rank-file
   tools, the recipe v0.1.1 kit and the `serve.sh` / `node_run.sh` we adapted ([NOTICE](third_party/bertholomus-tp4-recipe/NOTICE)), the
-  Triton-variant fallback, and the v0.3.5 recipe and EXL3 4.0 bpw pack of our earlier lane.
+  Triton-variant fallback, and the v0.3.5 recipe and 1017 EXL3 4.0 bpw pack of our earlier lane, whose pack settings, `serving_1017.py`
+  approach and EXL3 round-cost table the default lane follows.
 - **Mia's AI Lab:** the native FP8 / MXFP4 patches and 20 more engine patches (prefill yield, prefill TP4 splits, structured output, DSML
   tool fixes, idle CPU), [MiaAI-Lab/DeepSeek-V4.1-Flash-1017-4x-DGX-Sparks-TensorFold](https://github.com/MiaAI-Lab/DeepSeek-V4.1-Flash-1017-4x-DGX-Sparks-TensorFold)
   at `8ffa67d` (Apache-2.0, referenced, not copied), the measured round costs, and the `0005` idea behind our `0021`. With the authors
   their changelog credits: Hector Isaza, Mauvis Ledford, Hironori Uchikawa, SvangenStudios, BobClawblaw.
 - **Ash Hart and the TensorFold contributors:** [TensorFold](https://github.com/ashhart/TensorFold) (Apache-2.0).
 - **Lucas Peters:** the indexer alignment fix.
-- Everyone credited for the archived lanes: LibertAI, Mia-AiLab's EXL3 layout, turboderp (ExLlamaV3), the vLLM team, FlashInfer,
+- Everyone credited for the archived lanes: LibertAI, Mia-AiLab's EXL3 layout, the vLLM team, FlashInfer,
   b12x RoCEnante (Jason Cook, Luke Alonso), bot-lab-21, WestWaters, Zeuss5 and @NNNtrance (cuda-exl3), SGLang, 0xSero, ecohash-co, and
   the community testers listed in [CREDITS.md](CREDITS.md).
 

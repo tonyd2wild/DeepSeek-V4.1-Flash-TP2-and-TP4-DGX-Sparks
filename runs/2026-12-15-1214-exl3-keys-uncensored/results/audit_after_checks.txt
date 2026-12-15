@@ -1,0 +1,29 @@
+== rank0-node <RANK0_USER>@<RANK0_FABRIC_IP> 16:03:00
+  MemAvailable_MB=21024
+  swap_used_MB=156
+  [tensorfold] CUDA sm_121 device 0 (NVIDIA GB10, memory shared with the host): model 90.37 GiB; 16 streams at once, 0.00 GiB each at a 1048576-token window, of 9.1 GiB left after a 12.2 GiB reserve; prompts in 2048-row chunks
+  [tensorfold] serving deepseek-v4.1-flash at http://0.0.0.0:8000/v1 (sampling: temperature 1.0, top_p 1.0, top_k 20; drafts: on; context: 1048576; loaded in 180.0s)
+  errors: 0 (lines matching error|panic|fatal|MissingTritonVariant|stream error|nan|segfault|abort)
+  warnings (distinct): 0
+tp4-lane Up 5 minutes
+== rank1-node <RANK1_USER>@<RANK1_FABRIC_IP> 16:03:01
+  MemAvailable_MB=22312
+  swap_used_MB=74
+  {"rank": 1, "loaded_s": 178.9, "pool": 16777216, "drafts": true, "arena_used": 19455416616, "arena_reserved": 19536023808}
+  errors: 0 (lines matching error|panic|fatal|MissingTritonVariant|stream error|nan|segfault|abort)
+  warnings (distinct): 0
+tp4-lane Up 5 minutes
+== rank2-node <RANK2_USER>@<RANK2_FABRIC_IP> 16:03:02
+  MemAvailable_MB=22571
+  swap_used_MB=61
+  {"rank": 2, "loaded_s": 179.6, "pool": 16777216, "drafts": true, "arena_used": 19455280776, "arena_reserved": 19536023808}
+  errors: 0 (lines matching error|panic|fatal|MissingTritonVariant|stream error|nan|segfault|abort)
+  warnings (distinct): 0
+tp4-lane Up 5 minutes
+== rank3-node <RANK3_USER>@<RANK3_FABRIC_IP> 16:03:03
+  MemAvailable_MB=22660
+  swap_used_MB=112
+  {"rank": 3, "loaded_s": 180.4, "pool": 16777216, "drafts": true, "arena_used": 19455280776, "arena_reserved": 19536023808}
+  errors: 0 (lines matching error|panic|fatal|MissingTritonVariant|stream error|nan|segfault|abort)
+  warnings (distinct): 0
+tp4-lane Up 5 minutes

@@ -1,0 +1,7 @@
+== 2026-12-15T16:00:43Z quick checks exl1214k
+health: {"status": "ok", "model": "deepseek-v4.1-flash", "model_ids": ["deepseek-v4.1-flash", "glm-5.3-flash", "DeepSeek-V4.1-Flash-1214"], "max_batch_size": 16, "warming": false, "memory": {"active": 9703455
+models: ['deepseek-v4.1-flash', 'glm-5.3-flash', 'DeepSeek-V4.1-Flash-1214']
+17*19 via deepseek-v4.1-flash: '323' model=deepseek-v4.1-flash
+17*19 via glm-5.3-flash: '323' model=glm-5.3-flash
+17*19 via DeepSeek-V4.1-Flash-1214: '323' model=DeepSeek-V4.1-Flash-1214
+free text: 'The capital of Australia is Canberra, which was chosen as a compromise between rivals Sydney and Melbourne. It was selected as the site for the national capital in 1908 and purpose-built to resolve the competition between the two largest cities.'
