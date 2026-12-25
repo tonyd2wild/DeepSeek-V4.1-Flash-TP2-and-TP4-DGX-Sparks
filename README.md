@@ -13,7 +13,8 @@ earlier TensorFold lanes stay as rollbacks. Everything older is in [`archive/`](
 
 | lane | status | engine | weights | port | model ids | start / stop (on the head node) | run folder |
 |---|---|---|---|---|---|---|---|
-| **ds41-fast TP4, 1214 uncensored** | **DEFAULT** (fleet `:8000` since 2026-12-21) | [ds41-fast](https://github.com/knapcio/ds41-fast) v0.11.0 (`07845c2`) + 3 patches | DeepSeek-V4.1-Flash-1214 native FP8 / FP4 + Keys 1214 overlay on `layers.10-35.attn.wo_b` | 8000 | `deepseek-v4.1-flash`, `glm-5.3-flash`, `DeepSeek-V4.1-Flash-1214` | `bash start.sh` / `bash stop.sh` | [runs/2026-12-21-1214-ds41-fast-keys-uncensored](runs/2026-12-21-1214-ds41-fast-keys-uncensored/README.md) |
+| **ds41-fast v0.19.0 TP4, 1214 uncensored (`p4b2`)** | **DEFAULT** (fleet `:8000` since 2026-12-25) | [ds41-fast](https://github.com/knapcio/ds41-fast) v0.19.0 (`8dfa6e0`) + 4 patches | DeepSeek-V4.1-Flash-1214 native FP8 / MXFP4 + Keys 1214 overlay on `layers.10-35.attn.wo_b` | 8000 | `deepseek-v4.1-flash`, `glm-5.3-flash`, `DeepSeek-V4.1-Flash-1214`, `deepseek-v4.1-flash-1214` | `bash start.sh` / `bash stop.sh` | [runs/2026-12-25-1214-ds41-fast-v0190-keys-uncensored](runs/2026-12-25-1214-ds41-fast-v0190-keys-uncensored/README.md) |
+| ds41-fast v0.11.0 TP4, 1214 uncensored | rollback (was the default 2026-12-21 to 2026-12-25) | [ds41-fast](https://github.com/knapcio/ds41-fast) v0.11.0 (`07845c2`) + 3 patches | DeepSeek-V4.1-Flash-1214 native FP8 / FP4 + Keys 1214 overlay on `layers.10-35.attn.wo_b` | 8000 | `deepseek-v4.1-flash`, `glm-5.3-flash`, `DeepSeek-V4.1-Flash-1214` | `bash start.sh` / `bash stop.sh` | [runs/2026-12-21-1214-ds41-fast-keys-uncensored](runs/2026-12-21-1214-ds41-fast-keys-uncensored/README.md) |
 | TensorFold TP4, 1214 EXL3 uncensored (`exl1214k`) | rollback (was the default 2026-12-15 to 2026-12-21; KV pool 32,505,856) | the same `tf1214p` build | [our DeepSeek-V4.1-Flash-1214 EXL3 4.0 bpw pack](https://huggingface.co/Tech2wild/DeepSeek-V4.1-Flash-1214-EXL3-4.0bpw) + Keys 1214 overlay on `layers.10-35.attn.wo_b`, re-quantized to EXL3 | 8000 | `deepseek-v4.1-flash`, `glm-5.3-flash`, `DeepSeek-V4.1-Flash-1214` | `bash <EXL_LANE_DIR>/start_exl1214k.sh 16777216` / `bash <EXL_LANE_DIR>/stop_exl1214k.sh` | [runs/2026-12-15-1214-exl3-keys-uncensored](runs/2026-12-15-1214-exl3-keys-uncensored/README.md) |
 | TensorFold TP4, 1214 uncensored (`tf1214k`) | second rollback (`exl1214k`'s engine, ids and port) | TensorFold `5940208` + 28 patches (`tf1214p`) | DeepSeek-V4.1-Flash-1214 native FP8 / MXFP4 + Keys 1214 overlay on `layers.10-35.attn.wo_b` | 8000 | the same three | `bash <LANE_DIR>/start_tf1214k.sh 16777216` / `bash <LANE_DIR>/stop_tf1214k.sh` | [runs/2026-12-15-1214-tensorfold-keys-uncensored](runs/2026-12-15-1214-tensorfold-keys-uncensored/README.md) |
 | TensorFold TP4, 1214 stock (`tf1214p`) | stock rollback (same engine, ids and port) | the same `tf1214p` build | DeepSeek-V4.1-Flash-1214 native FP8 / MXFP4, stock | 8000 | the same three | `bash <LANE_DIR>/start_tf1214p.sh 16777216` / `bash <LANE_DIR>/stop_tf1214p.sh` | [runs/2026-12-15-1214-tensorfold-keys-uncensored](runs/2026-12-15-1214-tensorfold-keys-uncensored/README.md) (`launch/config.env`) |
@@ -23,14 +24,15 @@ Only one lane serves at a time: they share the four Sparks and port 8000. `<LANE
 folders' `launch/` files on the head node (ours: `/var/tmp/tf1214p` and `/var/tmp/exl1214k`). Node addresses and users in the configs are
 placeholders.
 
-**ds41-fast against the previous default** (2026-12-21, same prompts and method as below; [full results](runs/2026-12-21-1214-ds41-fast-keys-uncensored/README.md#results-2026-12-21-our-four-sparks)):
+**ds41-fast v0.19.0 (`p4b2`) against v0.11.0 and the earlier EXL3 default** (2026-12-25, same prompts and method as below; [full results](runs/2026-12-25-1214-ds41-fast-v0190-keys-uncensored/README.md#headline-results-2026-12-25-4x-dgx-spark-gb10-100-native-fp8mxfp4)):
 
-| | ds41-fast uncensored (default) | TensorFold EXL3 uncensored (`exl1214k`) |
-|---|---|---|
-| aggregate tok/s, 1 / 2 / 4 / 6 users | **102.2 / 155.7 / 251.3 / 322.0** | 94.7 / 131.7 / 174.0 / 194.0 |
-| per-stream tok/s, 1 user | **114.3** | 108.7 |
-| mean time to first token, 1 / 6 users | **0.14 / 0.27 s** | 0.19 / 0.75 s |
-| cold prefill, 93,335 tokens | **11,721 tok/s** | 2,755 tok/s |
+| | ds41-fast v0.19.0 (`p4b2`, default) | ds41-fast v0.11.0 (rollback) | TensorFold EXL3 uncensored (`exl1214k`) |
+|---|---|---|---|
+| aggregate tok/s, 1 / 2 / 4 / 6 users | **108.3 / 170.9 / 271.6 / 338.4** | 102.2 / 155.7 / 251.3 / 322.0 | 94.7 / 131.7 / 174.0 / 194.0 |
+| per-stream tok/s, 1 user | **121.3** | 114.3 | 108.7 |
+| mean time to first token, 1 / 6 users | **0.13 / 0.23 s** | 0.14 / 0.27 s | 0.19 / 0.75 s |
+| cold prefill, 93,335 tokens | **15,660 tok/s** (5.96 s) | 11,721 tok/s (7.96 s) | 2,755 tok/s (33.88 s) |
+| 103,443-token needle test | **7.79 s** (live `:8000`) | 12.17 s | — |
 
 **The earlier lanes.** Measured (2026-12-14 / 2026-12-15, our four Sparks; prompt set v1, the 8 real-prompt categories, temperature 0, thinking off; details
 in the run folders):
@@ -55,9 +57,10 @@ same engine on the same native weights as `tf1214k` (only `wo_b` values differ).
 
 ## Quick start: ds41-fast (the default)
 
-Build ds41-fast v0.11.0 with our three patches, make the overlay, pack the weights once, then `bash start.sh`. The commands are in the
-[run folder](runs/2026-12-21-1214-ds41-fast-keys-uncensored/README.md#reproduce). For the engine's own guide and its newest version, go to
-[knapcio/ds41-fast](https://github.com/knapcio/ds41-fast).
+Build ds41-fast v0.19.0 (`8dfa6e0`) with our four patches + launcher hook patch, reuse the Keys 1214 native FP8/MXFP4 pack, then `bash start.sh`.
+The commands are in the [v0.19.0 run folder](runs/2026-12-25-1214-ds41-fast-v0190-keys-uncensored/README.md#reproduce) (and the previous v0.11.0
+rollback in [runs/2026-12-21-1214-ds41-fast-keys-uncensored](runs/2026-12-21-1214-ds41-fast-keys-uncensored/README.md#reproduce)). For the
+engine's own guide and its newest version, go to [knapcio/ds41-fast](https://github.com/knapcio/ds41-fast).
 
 ## Quick start: the TensorFold rollback lanes
 

@@ -1,0 +1,93 @@
+diff --git a/front/src/main.rs b/front/src/main.rs
+index becd344..fb5c5da 100644
+--- a/front/src/main.rs
++++ b/front/src/main.rs
+@@ -1500,6 +1500,22 @@ fn anthropic_invalid_error(message: &str) -> String {
+ }
+ 
+ // Validate before tokenization and admission, regardless of the response transport.
++fn compat_ignore_top_pk() -> bool {
++    match std::env::var("DS41_COMPAT_IGNORE_TOP_PK") {
++        Ok(v) => matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"),
++        Err(_) => false,
++    }
++}
++
++fn log_compat_top_pk_once(top_p: f64, top_k: i32) {
++    static ONCE: std::sync::Once = std::sync::Once::new();
++    ONCE.call_once(|| {
++        eprintln!(
++            "ds41-serve: DS41_COMPAT_IGNORE_TOP_PK=1 enabled; clamping unsupported top_p/top_k (first seen: top_p={top_p}, top_k={top_k}) to top_p=1.0, top_k=0 for temperature > 0"
++        );
++    });
++}
++
+ fn parse_chat_req_params(root: &JsonVal, req_id: u64) -> Result<ffi::Ds41ReqParams, String> {
+     let invalid = |key: &str, message: &str| sampling_error(key, message, "invalid_parameter");
+     let number = |key: &str, default: f64| match root.get(key) {
+@@ -1517,8 +1533,8 @@ fn parse_chat_req_params(root: &JsonVal, req_id: u64) -> Result<ffi::Ds41ReqPara
+             .ok_or_else(|| invalid(key, &format!("Expected an integer in [{min}, {max}]")))
+     };
+     let temperature = number("temperature", 1.0)?;
+-    let top_p = number("top_p", 1.0)?;
+-    let top_k = integer("top_k", 0, -1, i32::MAX)?;
++    let mut top_p = number("top_p", 1.0)?;
++    let mut top_k = integer("top_k", 0, -1, i32::MAX)?;
+     if temperature < 0.0 || !(temperature as f32).is_finite()
+         || (temperature > 0.0 && temperature as f32 == 0.0)
+     {
+@@ -1528,11 +1544,17 @@ fn parse_chat_req_params(root: &JsonVal, req_id: u64) -> Result<ffi::Ds41ReqPara
+         return Err(invalid("top_p", "Expected top_p in (0, 1]"));
+     }
+     if temperature > 0.0 && (top_p < 1.0 || top_k > 0) {
+-        return Err(sampling_error(
+-            if top_p < 1.0 { "top_p" } else { "top_k" },
+-            "TP4 sampling with temperature > 0 requires top_p=1 and top_k=0 or -1",
+-            "unsupported_sampling_parameter",
+-        ));
++        if compat_ignore_top_pk() {
++            log_compat_top_pk_once(top_p, top_k);
++            top_p = 1.0;
++            top_k = 0;
++        } else {
++            return Err(sampling_error(
++                if top_p < 1.0 { "top_p" } else { "top_k" },
++                "TP4 sampling with temperature > 0 requires top_p=1 and top_k=0 or -1",
++                "unsupported_sampling_parameter",
++            ));
++        }
+     }
+     let seed = match root.get("seed") {
+         None | Some(JsonVal::Null) => Some(next_random_seed()),
+@@ -1745,9 +1767,9 @@ fn parse_anthropic_req_params(root: &JsonVal, req_id: u64) -> Result<ffi::Ds41Re
+         },
+         _ => return Err(anthropic_invalid_error("max_tokens: expected an integer >= 1")),
+     };
+-    let top_p = number("top_p", 1.0)?;
+-    let top_k = integer("top_k", 0, -1, i32::MAX)?;
+-    let default_temp = if top_p < 1.0 || top_k > 0 { 0.0 } else { 1.0 };
++    let mut top_p = number("top_p", 1.0)?;
++    let mut top_k = integer("top_k", 0, -1, i32::MAX)?;
++    let default_temp = if !compat_ignore_top_pk() && (top_p < 1.0 || top_k > 0) { 0.0 } else { 1.0 };
+     let temperature = number("temperature", default_temp)?;
+     if temperature < 0.0 || !(temperature as f32).is_finite()
+         || (temperature > 0.0 && temperature as f32 == 0.0)
+@@ -1758,9 +1780,15 @@ fn parse_anthropic_req_params(root: &JsonVal, req_id: u64) -> Result<ffi::Ds41Re
+         return Err(anthropic_invalid_error("top_p: expected a float in (0, 1]"));
+     }
+     if temperature > 0.0 && (top_p < 1.0 || top_k > 0) {
+-        return Err(anthropic_invalid_error(
+-            "TP4 sampling with temperature > 0 requires top_p=1 and top_k=0 or -1",
+-        ));
++        if compat_ignore_top_pk() {
++            log_compat_top_pk_once(top_p, top_k);
++            top_p = 1.0;
++            top_k = 0;
++        } else {
++            return Err(anthropic_invalid_error(
++                "TP4 sampling with temperature > 0 requires top_p=1 and top_k=0 or -1",
++            ));
++        }
+     }
+     let seed = match root.get("seed") {
+         None | Some(JsonVal::Null) => Some(next_random_seed()),

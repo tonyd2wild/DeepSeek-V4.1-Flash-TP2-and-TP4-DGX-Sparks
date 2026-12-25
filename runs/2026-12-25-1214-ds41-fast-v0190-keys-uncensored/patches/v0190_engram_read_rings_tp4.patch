@@ -1,0 +1,182 @@
+diff --git a/include/ds41_engram_read_rings.hpp b/include/ds41_engram_read_rings.hpp
+index c3944f2..08cb77c 100644
+--- a/include/ds41_engram_read_rings.hpp
++++ b/include/ds41_engram_read_rings.hpp
+@@ -23,10 +23,10 @@
+ namespace ds41::engram {
+ 
+ inline constexpr int    kDefaultReadRings = 4;
+-inline constexpr int    kMaxReadRings = 6;
++inline constexpr int    kMaxReadRings = 16;
+ inline constexpr size_t kReadRingsMinRows = 4096u; // decode (M <= 96) never reaches this
+ 
+-// DS41_ENGRAM_READ_RINGS: 1 = single reader (previous behaviour), default 4, at most 6.
++// DS41_ENGRAM_READ_RINGS: 1 = single reader (previous behaviour), default 4, at most 16.
+ inline int parse_read_rings(const char* v) noexcept {
+     if (!v || !*v) return kDefaultReadRings;
+     char* end = nullptr;
+@@ -36,6 +36,39 @@ inline int parse_read_rings(const char* v) noexcept {
+ }
+ inline int read_rings_from_env() noexcept { return parse_read_rings(std::getenv("DS41_ENGRAM_READ_RINGS")); }
+ 
++// Opt-in TP4 ReadRings extensions (default off / upstream behavior):
++inline bool read_rings_bool_env(const char* name) noexcept {
++    const char* v = std::getenv(name);
++    if (!v || !*v) return false;
++    return v[0] == '1' || v[0] == 'y' || v[0] == 'Y' || v[0] == 't' || v[0] == 'T';
++}
++inline bool read_rings_by_page_from_env() noexcept { return read_rings_bool_env("DS41_ENGRAM_READ_RINGS_BY_PAGE"); }
++inline bool read_rings_lookahead_from_env() noexcept { return read_rings_bool_env("DS41_ENGRAM_READ_RINGS_LOOKAHEAD"); }
++inline int read_rings_l14_from_env() noexcept {
++    const char* v = std::getenv("DS41_ENGRAM_READ_RINGS_L14");
++    if (!v || !*v) return 0;
++    char* end = nullptr;
++    const long n = std::strtol(v, &end, 10);
++    if (end == v || *end != '\0') return 0;
++    return static_cast<int>(std::clamp<long>(n, 0, kMaxReadRings));
++}
++inline int ring_depth_from_env() noexcept {
++    const char* v = std::getenv("DS41_ENGRAM_RING_DEPTH");
++    if (!v || !*v) return 512;
++    char* end = nullptr;
++    const long n = std::strtol(v, &end, 10);
++    if (end == v || *end != '\0') return 512;
++    return static_cast<int>(std::clamp<long>(n, 64, 2048));
++}
++inline uint32_t read_rings_stripe_shift_from_env() noexcept {
++    const char* v = std::getenv("DS41_ENGRAM_READ_RINGS_STRIPE_SHIFT");
++    if (!v || !*v) return 6u; // 64 pages = 256 KiB contiguous blocks per ring
++    char* end = nullptr;
++    const long n = std::strtol(v, &end, 10);
++    if (end == v || *end != '\0') return 6u;
++    return static_cast<uint32_t>(std::clamp<long>(n, 0, 12));
++}
++
+ // DS41_TP1_ENGRAM_IDLE (default 4), one rank: how many readers share the layer 14 read of a prefill, 1 to 4, which then
+ // waits while the drive reads experts. The GPU needs those experts now and the rows twelve layers later. 0: one reader
+ // that does not wait.
+@@ -63,7 +96,8 @@ public:
+     // Opens rings - 1 readers next to the caller's primary one. Fewer is fine: size() reports what is usable.
+     void open(const std::string& path, const ReaderOptions& opts, int rings, int world_size) {
+         extra_.clear();
+-        by_page_ = ds41::tp::uses_nvme_offload(world_size);
++        by_page_ = ds41::tp::uses_nvme_offload(world_size) || read_rings_by_page_from_env();
++        stripe_shift_ = read_rings_stripe_shift_from_env();
+         for (int i = 1; i < std::min(rings, kMaxReadRings); ++i) {
+             auto r = std::make_unique<RawUringEngramReader>();
+             if (!r->open(path, opts)) break;
+@@ -115,7 +149,7 @@ private:
+             mine.clear();
+             mine.reserve(tasks.size() / rings + tasks.size() / 16u);
+             for (const CoalescedPageTask& t : tasks) {
+-                if ((t.page_offset / kPageBytes) % rings == i) mine.push_back(t);
++                if (((t.page_offset / kPageBytes) >> stripe_shift_) % rings == i) mine.push_back(t);
+             }
+         } else {
+             mine.assign(tasks.begin() + static_cast<std::ptrdiff_t>(tasks.size() * i / rings),
+@@ -136,6 +170,7 @@ private:
+     std::vector<std::unique_ptr<RawUringEngramReader>> extra_;
+     std::vector<EngramCoalescingPlan> plans_;
+     bool by_page_ = false;
++    uint32_t stripe_shift_ = 6u;
+ };
+ 
+ } // namespace ds41::engram
+diff --git a/src/engine/07_engram_store.cuh b/src/engine/07_engram_store.cuh
+index 90052de..b9deb52 100644
+--- a/src/engine/07_engram_store.cuh
++++ b/src/engine/07_engram_store.cuh
+@@ -238,7 +238,7 @@ public:
+                 ropts.allow_o_direct_fallback = true;
+                 ropts.enable_io_uring = true;
+                 ropts.register_staging_slab = true;
+-                ropts.ring_depth = 512u;
++                ropts.ring_depth = static_cast<uint32_t>(ds41::engram::ring_depth_from_env());
+                 ropts.slab_bytes = 16u * 1024u * 1024u; // 16 MiB registered slab (4096 x 4 KiB pages)
+ 
+                 auto rdr = std::make_unique<ds41::engram::RawUringEngramReader>();
+@@ -247,8 +247,14 @@ public:
+                         ls.read_rings.open(cand_path, ropts, ds41::engram::read_rings_from_env(), world_size);
+                         l1_shard_path = cand_path;
+                     } else {
+-                        l14_idle_readers_ = tp_policy_.uses_rdma ? 0 : ds41::engram::idle_readers_from_env();
+-                        if (l14_idle_readers_ > 1) ls.read_rings.open(cand_path, ropts, l14_idle_readers_, world_size);
++                        if (tp_policy_.uses_rdma) {
++                            l14_idle_readers_ = 0;
++                            const int l14_rr = ds41::engram::read_rings_l14_from_env();
++                            if (l14_rr > 1) ls.read_rings.open(cand_path, ropts, l14_rr, world_size);
++                        } else {
++                            l14_idle_readers_ = ds41::engram::idle_readers_from_env();
++                            if (l14_idle_readers_ > 1) ls.read_rings.open(cand_path, ropts, l14_idle_readers_, world_size);
++                        }
+                     }
+                     // Pass 18B: Auto-detect Balanced Head-to-Rank V2 header (`DS41ENG2`) on page 0;
+                     // falls back 100% transparently to existing headerless V1 contiguous sharding!
+@@ -457,6 +463,7 @@ public:
+             if (stall_log_) {
+                 layers_[0].reader->set_slowest_batch_sink(stall_.read_sink());
+                 layers_[0].read_rings.set_slowest_batch_sink(stall_.read_sink());
++                layers_[1].read_rings.set_slowest_batch_sink(stall_.read_sink());
+             }
+             if (rotate || stall_log_) {
+                 std::fprintf(stderr, "[ds41_engram] rank=%d keepalive running=%d rotate=%d stall_log=%d\n",
+@@ -531,7 +538,12 @@ public:
+         }
+ 
+         std::fprintf(stderr,
+-            "[ds41_engine] rank=%d Engram L1 read rings=%d\n", rank_, layers_[0].read_rings.size());
++            "[ds41_engine] rank=%d Engram L1/L14 read rings=%d/%d (by_page=%d, stripe_shift=%u, lookahead_rr=%d, qd=%d)\n",
++            rank_, layers_[0].read_rings.size(), layers_[1].read_rings.size(),
++            ds41::engram::read_rings_by_page_from_env() ? 1 : 0,
++            ds41::engram::read_rings_stripe_shift_from_env(),
++            ds41::engram::read_rings_lookahead_from_env() ? 1 : 0,
++            ds41::engram::ring_depth_from_env());
+         std::fprintf(stderr,
+             "[ds41_engine] rank=%d Engram runtime ready (cache=%zuMiB[auto=%d,avail=%zuMiB,rc4=%d]/%zu rows, shards=%zu, bg_prefetch=%d, draft_pf=%d(l14_c1=%d,l14_multi=%d,forks=%d), prio_l1=%d, sparse_a2a=%d, compact_max_m=%d, gpu_deq=%d, lookahead=%d, v2=%d/%d, parallel_io=2, coalesce=%d(gap=%u))\n",
+             rank_, cache_enabled_ ? (hot_cache_.tier2_memory_bytes() / (1024ull * 1024ull)) : 0u,
+@@ -3891,14 +3903,24 @@ private:
+             }
+             return !bad_hdr.load(std::memory_order_relaxed);
+         };
++        const auto t_a2a0 = std::chrono::steady_clock::now();
+         const bool a2a_ok = cluster_->exchange_engram_sparse_a2a_268b(
+             tx_vec,
+             expected_own_rows,
+             on_rx,
+             &rx_entries_total,
+             from_bg_thread);
++        const double a2a_ms = std::chrono::duration<double, std::milli>(
++            std::chrono::steady_clock::now() - t_a2a0).count();
+         if (out_rx_deq_ns) *out_rx_deq_ns = rx_deq_ns.load(std::memory_order_relaxed);
+-        if (!a2a_ok || (local_own_cnt + rx_entries_total != expected_own_rows)) {
++        const bool a2a_complete = a2a_ok && (local_own_cnt + rx_entries_total == expected_own_rows);
++        if (!a2a_complete || expected_own_rows >= 1024u) {
++            std::fprintf(stderr,
++                "[ds41_engram_io] rank=%d L%d phase=a2a local=%zu rx=%zu expected=%zu a2a_ms=%.1f bg=%d ok=%d\n",
++                rank_, layers_[li].layer_id, local_own_cnt, rx_entries_total, expected_own_rows,
++                a2a_ms, from_bg_thread ? 1 : 0, a2a_complete ? 1 : 0);
++        }
++        if (!a2a_complete) {
+             std::fprintf(stderr,
+                 "[ds41_engine] rank=%d FATAL: Engram sparse A2A failed/incomplete on L%d (bg=%d ok=%d local=%zu rx=%zu expected=%zu)\n",
+                 rank_, layers_[li].layer_id, from_bg_thread ? 1 : 0, a2a_ok ? 1 : 0,
+@@ -4230,7 +4252,7 @@ private:
+                         const bool defer_commit = cache_enabled_;
+                         used_sparse = is_sp_sparse_a2a_eligible(li, cur_M, cur_fused);
+                         // A lookahead read hides behind the previous chunk's GPU work: leave the CPU cores alone.
+-                        pf_scratch_[li].allow_read_rings = !cur_lookahead;
++                        pf_scratch_[li].allow_read_rings = (!cur_lookahead) || ds41::engram::read_rings_lookahead_from_env();
+                         if (used_sparse) {
+                             const ds41::runtime::SpEngramRows layout{cur_M, cur_pp_ab ? cur_pp_ma : 0, world_size_};
+                             const int sp_rows = layout.rows(rank_);
+@@ -5155,8 +5177,8 @@ private:
+     ds41::engram::L14EngramLookaheadScheduler l14_lookahead_;
+     ds41::tp2::NvmeArbiter* tp2_arbiter_ = nullptr;
+     inline static std::atomic<ds41::tp2::NvmeArbiter*> global_tp2_nvme_arbiter_{nullptr};
+-    HostWorkerPool engram_pool_l1_{8};
+-    HostWorkerPool engram_pool_l14_{8};
++    HostWorkerPool engram_pool_l1_{16};
++    HostWorkerPool engram_pool_l14_{16};
+     HostWorkerPool engram_rx_pool_{4};
+ 
+     ds41::engram::ExactHash hash_;

@@ -1,0 +1,8 @@
+N1 first read: prompt 21224 tok, wait mean 1.72s max 1.72s, total read 12041 tok/s
+N1 follow-up : wait mean 0.10s max 0.10s, combined 119 tok/s, per chat 124 tok/s
+N2 first read: prompt 21436 tok, wait mean 2.44s max 3.19s, total read 13223 tok/s
+N2 follow-up : wait mean 0.15s max 0.20s, combined 176 tok/s, per chat 93 tok/s
+N4 first read: prompt 21230 tok, wait mean 4.02s max 6.37s, total read 13257 tok/s
+N4 follow-up : wait mean 0.29s max 0.50s, combined 234 tok/s, per chat 64 tok/s
+N6 first read: prompt 21366 tok, wait mean 5.41s max 9.19s, total read 13812 tok/s
+N6 follow-up : wait mean 0.44s max 0.83s, combined 286 tok/s, per chat 55 tok/s

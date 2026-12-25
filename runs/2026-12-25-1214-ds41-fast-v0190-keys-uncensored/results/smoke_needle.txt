@@ -1,0 +1,7 @@
+health: {"status":"ok"}
+models: {"object":"list","data":[{"id":"deepseek-v4.1-flash-1214","object":"model","owned_by":"ds41","max_model_len":1048576}]}
+chat 17*19: '323' (0.10s) usage={'prompt_tokens': 17, 'completion_tokens': 2, 'total_tokens': 19, 'prompt_tokens_details': {'cached_tokens': 0}, 'completion_tokens_details': {'reasoning_tokens': 0}}
+free text: 'The capital of Australia is Canberra, which was chosen as a compromise between rivals Sydney and Melbourne. It was selected in 1908 and purpose-built as a neutral site to settle the competition between the two largest cities for the honor.' (0.61s)
+tool call: finish=tool_calls calls=[('get_weather', '{"city":"Atlanta","unit":"f"}')] (0.52s)
+tool result turn: "Right now in Atlanta, it's 58°F with light rain." (0.39s)
+needle: 'MAGENTA-7741' prompt_tokens=103443 7.97s

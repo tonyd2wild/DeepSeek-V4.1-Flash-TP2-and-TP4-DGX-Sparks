@@ -1,0 +1,197 @@
+{
+ "label": "v0190_4b2_pf64k",
+ "prompt_set": "v1",
+ "model": "deepseek-v4.1-flash-1214",
+ "notes": "",
+ "started": "2026-12-25T21:06:11Z",
+ "batches": [
+  {
+   "c": 1,
+   "category": "coding",
+   "wall_s": 1.367,
+   "tokens": 200,
+   "agg_tok_s": 146.32,
+   "per_stream_tok_s": 157.76,
+   "ttft_mean_s": 0.105,
+   "requests": [
+    {
+     "ttft_s": 0.10459756851196289,
+     "total_s": 1.3659818172454834,
+     "completion_tokens": 200,
+     "prompt_tokens": 47,
+     "decode_tok_s": 157.76318770414633,
+     "chars": 629
+    }
+   ]
+  },
+  {
+   "c": 1,
+   "category": "json",
+   "wall_s": 0.842,
+   "tokens": 83,
+   "agg_tok_s": 98.52,
+   "per_stream_tok_s": 114.18,
+   "ttft_mean_s": 0.124,
+   "requests": [
+    {
+     "ttft_s": 0.12371563911437988,
+     "total_s": 0.8418643474578857,
+     "completion_tokens": 83,
+     "prompt_tokens": 65,
+     "decode_tok_s": 114.18247926553069,
+     "chars": 290
+    }
+   ]
+  },
+  {
+   "c": 1,
+   "category": "narrative",
+   "wall_s": 2.25,
+   "tokens": 152,
+   "agg_tok_s": 67.57,
+   "per_stream_tok_s": 70.19,
+   "ttft_mean_s": 0.098,
+   "requests": [
+    {
+     "ttft_s": 0.09803318977355957,
+     "total_s": 2.249220132827759,
+     "completion_tokens": 152,
+     "prompt_tokens": 39,
+     "decode_tok_s": 70.19380648787973,
+     "chars": 614
+    }
+   ]
+  },
+  {
+   "c": 1,
+   "category": "prose",
+   "wall_s": 1.794,
+   "tokens": 133,
+   "agg_tok_s": 74.13,
+   "per_stream_tok_s": 77.79,
+   "ttft_mean_s": 0.097,
+   "requests": [
+    {
+     "ttft_s": 0.09682607650756836,
+     "total_s": 1.7936286926269531,
+     "completion_tokens": 133,
+     "prompt_tokens": 36,
+     "decode_tok_s": 77.79337369356853,
+     "chars": 639
+    }
+   ]
+  },
+  {
+   "c": 1,
+   "category": "math",
+   "wall_s": 1.484,
+   "tokens": 200,
+   "agg_tok_s": 134.75,
+   "per_stream_tok_s": 146.59,
+   "ttft_mean_s": 0.126,
+   "requests": [
+    {
+     "ttft_s": 0.12612128257751465,
+     "total_s": 1.483642339706421,
+     "completion_tokens": 200,
+     "prompt_tokens": 70,
+     "decode_tok_s": 146.59072797064064,
+     "chars": 501
+    }
+   ]
+  },
+  {
+   "c": 1,
+   "category": "reasoning",
+   "wall_s": 1.862,
+   "tokens": 200,
+   "agg_tok_s": 107.44,
+   "per_stream_tok_s": 114.47,
+   "ttft_mean_s": 0.123,
+   "requests": [
+    {
+     "ttft_s": 0.12264060974121094,
+     "total_s": 1.8611114025115967,
+     "completion_tokens": 200,
+     "prompt_tokens": 64,
+     "decode_tok_s": 114.46841720180892,
+     "chars": 723
+    }
+   ]
+  },
+  {
+   "c": 1,
+   "category": "summary",
+   "wall_s": 1.585,
+   "tokens": 114,
+   "agg_tok_s": 71.94,
+   "per_stream_tok_s": 85.07,
+   "ttft_mean_s": 0.255,
+   "requests": [
+    {
+     "ttft_s": 0.25548648834228516,
+     "total_s": 1.5837855339050293,
+     "completion_tokens": 114,
+     "prompt_tokens": 303,
+     "decode_tok_s": 85.07120469406547,
+     "chars": 609
+    }
+   ]
+  },
+  {
+   "c": 1,
+   "category": "format",
+   "wall_s": 0.687,
+   "tokens": 105,
+   "agg_tok_s": 152.87,
+   "per_stream_tok_s": 189.77,
+   "ttft_mean_s": 0.138,
+   "requests": [
+    {
+     "ttft_s": 0.13830780982971191,
+     "total_s": 0.686335563659668,
+     "completion_tokens": 105,
+     "prompt_tokens": 85,
+     "decode_tok_s": 189.77141079659532,
+     "chars": 236
+    }
+   ]
+  },
+  {
+   "c": 1,
+   "category": "ceiling_count",
+   "wall_s": 1.242,
+   "tokens": 239,
+   "agg_tok_s": 192.45,
+   "per_stream_tok_s": 206.34,
+   "ttft_mean_s": 0.088,
+   "requests": [
+    {
+     "ttft_s": 0.08792376518249512,
+     "total_s": 1.2413585186004639,
+     "completion_tokens": 239,
+     "prompt_tokens": 30,
+     "decode_tok_s": 206.340236666821,
+     "chars": 309
+    }
+   ]
+  }
+ ],
+ "prefill": [
+  {
+   "target": 64000,
+   "prompt_tokens": 93335,
+   "ttft_s": 5.96,
+   "prefill_tok_s": 15659.6
+  }
+ ],
+ "finished": "2026-12-25T21:06:32Z",
+ "headline": [
+  {
+   "level": "C1",
+   "agg_tok_s": 106.69,
+   "per_stream_tok_s": 119.48,
+   "ttft_mean_s": 0.133
+  }
+ ]
+}

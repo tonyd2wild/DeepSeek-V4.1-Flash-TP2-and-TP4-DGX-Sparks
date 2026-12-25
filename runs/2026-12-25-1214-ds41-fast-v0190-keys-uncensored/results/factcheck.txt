@@ -1,0 +1,5 @@
+[v0190_4b2] T0_cold          ok=True pt=21435 cached=0 new=21435 ttft=1.786s total=1.835s ct=2 | 'OK'
+[v0190_4b2] T1_recall_code   ok=True pt=21458 cached=21435 new=23 ttft=0.080s total=0.165s ct=9 | 'COBALT-9427-FERN'
+[v0190_4b2] T2_recall_name   ok=True pt=21488 cached=21458 new=30 ttft=0.097s total=0.174s ct=5 | 'Captain Orin Vance'
+[v0190_4b2] T3_small_code    ok=True pt=21509 cached=21488 new=21 ttft=0.084s total=0.233s ct=16 | '```python\ndef add():\n    return 2 + 2\n```'
+[v0190_4b2] T4_recall_both   ok=True pt=21545 cached=21509 new=36 ttft=0.104s total=0.206s ct=14 | 'COBALT-9427-FERN, Captain Orin Vance'

@@ -1,0 +1,306 @@
+diff --git a/src/engine/07_engram_store.cuh b/src/engine/07_engram_store.cuh
+index 90052de..d5f2954 100644
+--- a/src/engine/07_engram_store.cuh
++++ b/src/engine/07_engram_store.cuh
+@@ -3891,14 +3891,24 @@ private:
+             }
+             return !bad_hdr.load(std::memory_order_relaxed);
+         };
++        const auto t_a2a0 = std::chrono::steady_clock::now();
+         const bool a2a_ok = cluster_->exchange_engram_sparse_a2a_268b(
+             tx_vec,
+             expected_own_rows,
+             on_rx,
+             &rx_entries_total,
+             from_bg_thread);
++        const double a2a_ms = std::chrono::duration<double, std::milli>(
++            std::chrono::steady_clock::now() - t_a2a0).count();
+         if (out_rx_deq_ns) *out_rx_deq_ns = rx_deq_ns.load(std::memory_order_relaxed);
+-        if (!a2a_ok || (local_own_cnt + rx_entries_total != expected_own_rows)) {
++        const bool a2a_complete = a2a_ok && (local_own_cnt + rx_entries_total == expected_own_rows);
++        if (!a2a_complete || expected_own_rows >= 1024u) {
++            std::fprintf(stderr,
++                "[ds41_engram_io] rank=%d L%d phase=a2a local=%zu rx=%zu expected=%zu a2a_ms=%.1f bg=%d ok=%d\n",
++                rank_, layers_[li].layer_id, local_own_cnt, rx_entries_total, expected_own_rows,
++                a2a_ms, from_bg_thread ? 1 : 0, a2a_complete ? 1 : 0);
++        }
++        if (!a2a_complete) {
+             std::fprintf(stderr,
+                 "[ds41_engine] rank=%d FATAL: Engram sparse A2A failed/incomplete on L%d (bg=%d ok=%d local=%zu rx=%zu expected=%zu)\n",
+                 rank_, layers_[li].layer_id, from_bg_thread ? 1 : 0, a2a_ok ? 1 : 0,
+diff --git a/src/gpu_direct_ring.cpp b/src/gpu_direct_ring.cpp
+index 8327fc7..1ef7e2d 100644
+--- a/src/gpu_direct_ring.cpp
++++ b/src/gpu_direct_ring.cpp
+@@ -37,6 +37,22 @@
+ 
+ namespace ds41::comm {
+ 
++static int resolve_ring_wait_timeout_ms() noexcept {
++    int val = 5000;
++    const char* env = std::getenv("DS41_RING_WAIT_TIMEOUT_MS");
++    if (!env || env[0] == '\0') env = std::getenv("DS41_ROCE_WAIT_TIMEOUT_MS");
++    if (env && env[0] != '\0') {
++        char* end = nullptr;
++        long parsed = std::strtol(env, &end, 10);
++        if (end != env && *end == '\0') {
++            if (parsed < 1000L) parsed = 1000L;
++            if (parsed > 300000L) parsed = 300000L;
++            val = static_cast<int>(parsed);
++        }
++    }
++    return val;
++}
++
+ namespace {
+ 
+ inline size_t align_up(size_t val, size_t align) noexcept {
+@@ -1633,7 +1649,7 @@ uint32_t GpuDirectRingProxy::run_direct_pairwise_3phase_var(
+     const GpuDirectRingSlot* prev_slot = check_prev_rx ? &ctrl_->slots[prev_pairwise_slot_idx_] : nullptr;
+ 
+     if (total_pending_sends_ > 0u || check_prev_rx) {
+-        const auto drain_dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(5000);
++        const auto drain_dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(resolve_ring_wait_timeout_ms());
+         uint32_t drain_spins = 0u;
+         for (;;) {
+             const bool prev_rx_ok = !check_prev_rx || (
+@@ -1681,7 +1697,7 @@ uint32_t GpuDirectRingProxy::run_direct_pairwise_3phase_var(
+             return kRingStatusTransportFailed;
+         }
+         {
+-            const auto p0_dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(5000);
++            const auto p0_dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(resolve_ring_wait_timeout_ms());
+             uint32_t p0_spins = 0u;
+             for (;;) {
+                 if (ring_seq_reached(ring_host_load_acquire(&slot.phase_ready_flag[0].seq), seq) &&
+@@ -1734,7 +1750,7 @@ uint32_t GpuDirectRingProxy::run_direct_pairwise_3phase_var(
+         }
+         {
+             const int opp_peer = cfg_.rank ^ 2;
+-            const auto phase_dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(5000);
++            const auto phase_dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(resolve_ring_wait_timeout_ms());
+             uint32_t phase_spins = 0u;
+             for (;;) {
+                 bool rx_ok = true;
+@@ -1814,7 +1830,7 @@ uint32_t GpuDirectRingProxy::run_direct_pairwise_3phase_var(
+             return kRingStatusTransportFailed;
+         }
+         if (!ring_seq_reached(ring_host_load_acquire(&slot.phase_ready_flag[0].seq), seq)) {
+-            const auto p0_dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(5000);
++            const auto p0_dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(resolve_ring_wait_timeout_ms());
+             uint32_t p0_spins = 0u;
+             for (;;) {
+                 if (ring_seq_reached(ring_host_load_acquire(&slot.phase_ready_flag[0].seq), seq)) {
+@@ -1867,7 +1883,7 @@ uint32_t GpuDirectRingProxy::run_direct_pairwise_3phase_var(
+         // own 8-byte inline `phase_ready_flag[k+1]` to `rank ^ (k+2)` the instant `rx_ok` lands!
+         if (k + 1 < static_cast<int>(kGpuDirectRingPeers)) {
+             const int next_peer = cfg_.rank ^ (k + 2);
+-            const auto phase_dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(5000);
++            const auto phase_dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(resolve_ring_wait_timeout_ms());
+             uint32_t phase_spins = 0u;
+             bool next_ack_sent = false;
+             for (;;) {
+@@ -1956,7 +1972,7 @@ uint32_t GpuDirectRingProxy::run_direct_ring4_allgather(
+         (seq - prev_pairwise_seq_) < static_cast<uint64_t>(kGpuDirectRingSlots);
+     const GpuDirectRingSlot* prev_slot = check_prev_rx ? &ctrl_->slots[prev_pairwise_slot_idx_] : nullptr;
+     if (total_pending_sends_ > 0u || check_prev_rx) {
+-        const auto drain_dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(5000);
++        const auto drain_dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(resolve_ring_wait_timeout_ms());
+         uint32_t drain_spins = 0u;
+         for (;;) {
+             const bool prev_rx_ok = !check_prev_rx || (
+@@ -2003,7 +2019,7 @@ uint32_t GpuDirectRingProxy::run_direct_ring4_allgather(
+         return kRingStatusTransportFailed;
+     }
+     {
+-        const auto p0_dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(5000);
++        const auto p0_dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(resolve_ring_wait_timeout_ms());
+         uint32_t p0_spins = 0u;
+         for (;;) {
+             if (ring_seq_reached(ring_host_load_acquire(&slot.phase_ready_flag[0].seq), seq) &&
+@@ -2068,7 +2084,7 @@ uint32_t GpuDirectRingProxy::run_direct_ring4_allgather(
+     const int cw_origins[3]  = {ccw_peer, opp_peer, cw_peer};
+     const int ccw_origins[3] = {cw_peer,  opp_peer, ccw_peer};
+     int cw_step = 0, ccw_step = 0;
+-    const auto ring_dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(5000);
++    const auto ring_dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(resolve_ring_wait_timeout_ms());
+     uint32_t spins = 0u;
+ 
+     while (cw_step < 3 || ccw_step < 3) {
+@@ -2186,7 +2202,7 @@ uint32_t GpuDirectRingProxy::run_ring4_allgather_waves(
+             /*dual=*/true, /*inl=*/false, /*count_round=*/d.lane == 0u && d.sent == 0u, d.waves.count - 1u - d.sent);
+     };
+ 
+-    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(5000);
++    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(resolve_ring_wait_timeout_ms());
+     uint32_t spins = 0u;
+     while (!dirs[0].done() || !dirs[1].done()) {
+         bool progress = false;
+@@ -2944,7 +2960,7 @@ uint32_t GpuDirectRingProxy::run_ring4_paired_rs(
+     };
+     // Spins until `done()` while it reaps completions. False on a fault, a stop or a timeout.
+     const auto wait_for = [&](auto&& done) {
+-        const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(5000);
++        const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(resolve_ring_wait_timeout_ms());
+         for (uint32_t spins = 0u;; ++spins) {
+             if ((spins & 3u) == 0u && !reap_direct_send_cqes()) return false;
+             if (stopped()) return false;
+@@ -3709,7 +3725,7 @@ uint32_t GpuDirectRingProxy::run_wormhole_low_m_waves(
+         bool posted[kRingWormholeNumWaves]{false, false, false, false};
+         uint32_t waves_done = 0u;
+         int highest_wave_seen = -1;
+-        const auto dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(5000);
++        const auto dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(resolve_ring_wait_timeout_ms());
+         uint32_t spins = 0u;
+ 
+         while (waves_done < kRingWormholeNumWaves || steps.pending != 0u) {
+@@ -3792,7 +3808,7 @@ uint32_t GpuDirectRingProxy::run_wormhole_low_m_waves(
+     if (chunk_cap == 0u || wave_bytes > chunk_cap) return kRingStatusTransportFailed;
+     const bool dual = use_dual_rail(wave_bytes, slot.flags);
+     const bool inl  = use_inline_hint(wave_bytes, slot.flags);
+-    const auto dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(5000);
++    const auto dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(resolve_ring_wait_timeout_ms());
+     for (int w = 0; w < static_cast<int>(kRingWormholeNumWaves); ++w) {
+         uint32_t spins = 0u;
+         while (!ring_seq_reached(ring_host_load_acquire(&slot.gpu_wave_ready_seq[w].seq), seq)) {
+@@ -3883,7 +3899,7 @@ uint32_t GpuDirectRingProxy::run_wormhole_high_m_waves(
+         WaveState wstate[kRingWormholeNumWaves]{WAITING_GPU, WAITING_GPU, WAITING_GPU, WAITING_GPU};
+         uint32_t waves_r2_done = 0u;
+         int highest_gpu_wave = -1;
+-        const auto dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(5000);
++        const auto dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(resolve_ring_wait_timeout_ms());
+         uint32_t spins = 0u;
+ 
+         const bool r1_paired = ring4_wh_paired_rs_;
+@@ -4151,7 +4167,7 @@ uint32_t GpuDirectRingProxy::run_wormhole_high_m_waves(
+     const bool r1_inl  = use_inline_hint(subq_f32_bytes, slot.flags);
+     const bool r2_dual = use_dual_rail(subq_bf16_bytes, slot.flags);
+     const bool r2_inl  = use_inline_hint(subq_bf16_bytes, slot.flags);
+-    const auto dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(5000);
++    const auto dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(resolve_ring_wait_timeout_ms());
+ 
+     for (int w = 0; w < static_cast<int>(kRingWormholeNumWaves); ++w) {
+         uint32_t spins = 0u;
+@@ -4294,7 +4310,7 @@ uint32_t GpuDirectRingProxy::run_wormhole_2wave_rsag(
+         WaveState wstate[kRingWormhole2WaveNumWaves]{WAITING_GPU, WAITING_GPU};
+         uint32_t waves_r2_done = 0u;
+         int highest_gpu_wave = -1;
+-        const auto dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(5000);
++        const auto dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(resolve_ring_wait_timeout_ms());
+         uint32_t spins = 0u;
+ 
+         const bool r1_paired = ring4_wh_paired_rs_;
+@@ -4579,7 +4595,7 @@ uint32_t GpuDirectRingProxy::run_wormhole_2wave_rsag(
+         ring_wormhole_2wave_w1_f32_rx_bytes(M, w0_cols) > chunk_cap) {
+         return kRingStatusTransportFailed;
+     }
+-    const auto dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(5000);
++    const auto dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(resolve_ring_wait_timeout_ms());
+     for (int w = 0; w < static_cast<int>(kRingWormhole2WaveNumWaves); ++w) {
+         uint32_t spins = 0u;
+         while (!ring_seq_reached(ring_host_load_acquire(&slot.gpu_wave_ready_seq[w].seq), seq)) {
+diff --git a/src/rdma_direct4.cpp b/src/rdma_direct4.cpp
+index 36adf89..cbff25c 100644
+--- a/src/rdma_direct4.cpp
++++ b/src/rdma_direct4.cpp
+@@ -119,6 +119,20 @@ struct DualRailExchange {
+     QpInfo r1;
+ };
+ 
++static int resolve_rdma_wait_timeout_ms() noexcept {
++    int val = 5000;
++    if (const char* env = std::getenv("DS41_ROCE_WAIT_TIMEOUT_MS"); env && env[0] != '\0') {
++        char* end = nullptr;
++        long parsed = std::strtol(env, &end, 10);
++        if (end != env && *end == '\0') {
++            if (parsed < 1000L) parsed = 1000L;
++            if (parsed > 300000L) parsed = 300000L;
++            val = static_cast<int>(parsed);
++        }
++    }
++    return val;
++}
++
+ uint8_t DualRailRoceLink::resolve_qp_timeout_env() noexcept {
+     uint8_t val = kDefaultRoceQpTimeout;
+     if (const char* env = std::getenv("DS41_ROCE_QP_TIMEOUT"); env && env[0] != '\0') {
+@@ -558,9 +572,17 @@ struct DualRailRoceLink::RailState {
+ 
+         // Consume a single early receive completion buffered during the previous send-wait
+         // (valid under 2-slot double buffering because generation N+1 writes into slot (N+1)&1).
++        const auto t_start = std::chrono::steady_clock::now();
++        auto elapsed_ms = [&]() -> double {
++            return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t_start).count();
++        };
+         if (has_pending_r) {
+             has_pending_r = false;
+             if (!pending_r_has_imm || pending_r_imm != expected_imm || pending_r_len != expected_len) {
++                std::fprintf(stderr,
++                    "[ds41_rdma] wait_both FAIL reason=pending_r_mismatch rail=%d wire_gen=%u expected_imm=0x%x expected_len=%u got_has_imm=%d got_imm=0x%x got_len=%u\n",
++                    rail_id, wire_gen, expected_imm, expected_len,
++                    pending_r_has_imm ? 1 : 0, pending_r_imm, pending_r_len);
+                 return false;
+             }
+             got_r = true;
+@@ -576,10 +598,18 @@ struct DualRailRoceLink::RailState {
+         while (!got_s || !got_r) {
+             const int want = (!got_s && !got_r) ? 2 : 1;
+             int n = ibv_poll_cq(cq, want, wcs);
+-            if (n < 0) return false;
++            if (n < 0) {
++                std::fprintf(stderr, "[ds41_rdma] wait_both FAIL reason=poll_err n=%d rail=%d wire_gen=%u elapsed_ms=%.1f got_s=%d got_r=%d\n",
++                    n, rail_id, wire_gen, elapsed_ms(), got_s ? 1 : 0, got_r ? 1 : 0);
++                return false;
++            }
+             if (n == 0) {
+                 if ((++empty_polls & 4095u) == 0u) {
+-                    if (std::chrono::steady_clock::now() > deadline) return false;
++                    if (std::chrono::steady_clock::now() > deadline) {
++                        std::fprintf(stderr, "[ds41_rdma] wait_both FAIL reason=timeout rail=%d wire_gen=%u expected_len=%u timeout_ms=%d elapsed_ms=%.1f got_s=%d got_r=%d\n",
++                            rail_id, wire_gen, expected_len, timeout_ms, elapsed_ms(), got_s ? 1 : 0, got_r ? 1 : 0);
++                        return false;
++                    }
+                 }
+                 continue;
+             }
+@@ -588,7 +618,11 @@ struct DualRailRoceLink::RailState {
+                                                        : std::chrono::steady_clock::time_point{};
+             for (int k = 0; k < n; ++k) {
+                 const ibv_wc& wc = wcs[k];
+-                if (wc.status != IBV_WC_SUCCESS) return false;
++                if (wc.status != IBV_WC_SUCCESS) {
++                    std::fprintf(stderr, "[ds41_rdma] wait_both FAIL reason=wc_status status=%d rail=%d wire_gen=%u elapsed_ms=%.1f got_s=%d got_r=%d\n",
++                        static_cast<int>(wc.status), rail_id, wire_gen, elapsed_ms(), got_s ? 1 : 0, got_r ? 1 : 0);
++                    return false;
++                }
+                 if (wc.opcode == IBV_WC_RECV_RDMA_WITH_IMM) {
+                     if (!post_recv()) return false;
+                     const bool has_imm = (wc.wc_flags & IBV_WC_WITH_IMM) != 0;
+@@ -1176,10 +1210,13 @@ bool DualRailRoceLink::wait_exchange_full_duplex() {
+     const uint32_t gen = in_flight_gen_;
+     const size_t nbytes = in_flight_nbytes_;
+     const bool dual = in_flight_dual_;
++    const int wait_to_ms = resolve_rdma_wait_timeout_ms();
+     const std::chrono::steady_clock::time_point* post_ptr = profile_skew_ ? &post_tp_ : nullptr;
+     if (!dual) {
+         HopSkewSample s0{};
+-        if (!r0_->wait_both(gen, nbytes, nbytes, false, 5000, post_ptr, profile_skew_ ? &s0 : nullptr)) {
++        if (!r0_->wait_both(gen, nbytes, nbytes, false, wait_to_ms, post_ptr, profile_skew_ ? &s0 : nullptr)) {
++            std::fprintf(stderr, "[ds41_rdma] wait_exchange_full_duplex FAIL dual=0 gen=%u seq=%u nbytes=%zu timeout_ms=%d\n",
++                gen, in_flight_seq_, nbytes, wait_to_ms);
+             poisoned_ = true;
+             return false;
+         }
+@@ -1189,8 +1226,10 @@ bool DualRailRoceLink::wait_exchange_full_duplex() {
+         const size_t rem  = nbytes - half;
+         HopSkewSample s0{};
+         HopSkewSample s1{};
+-        if (!r0_->wait_both(gen, half, nbytes, true, 5000, post_ptr, profile_skew_ ? &s0 : nullptr) ||
+-            !r1_->wait_both(gen, rem, nbytes, true, 5000, post_ptr, profile_skew_ ? &s1 : nullptr)) {
++        if (!r0_->wait_both(gen, half, nbytes, true, wait_to_ms, post_ptr, profile_skew_ ? &s0 : nullptr) ||
++            !r1_->wait_both(gen, rem, nbytes, true, wait_to_ms, post_ptr, profile_skew_ ? &s1 : nullptr)) {
++            std::fprintf(stderr, "[ds41_rdma] wait_exchange_full_duplex FAIL dual=1 gen=%u seq=%u nbytes=%zu timeout_ms=%d\n",
++                gen, in_flight_seq_, nbytes, wait_to_ms);
+             poisoned_ = true;
+             return false;
+         }

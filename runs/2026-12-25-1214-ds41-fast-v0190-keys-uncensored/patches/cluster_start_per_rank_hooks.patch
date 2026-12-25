@@ -1,0 +1,21 @@
+--- /var/tmp/ds41fast_test/scripts-v0190/cluster_start.sh.bak-pre4a	2026-12-25 19:53:23.627365886 +0000
++++ /var/tmp/ds41fast_test/scripts-v0190/cluster_start.sh	2026-12-25 19:53:23.670797787 +0000
+@@ -982,6 +982,18 @@
+ for _kv in "${RUN_ENV[@]}"; do
+   if [[ "$_kv" == "DS41_ENGRAM_CACHE_MIB_RANK${RANK}="* ]]; then
+     RUN_ENV+=("DS41_ENGRAM_CACHE_MIB=${_kv#*=}")
++  elif [[ "$_kv" == "DS41_ENGRAM_READ_RINGS_RANK${RANK}="* ]]; then
++    RUN_ENV+=("DS41_ENGRAM_READ_RINGS=${_kv#*=}")
++  elif [[ "$_kv" == "DS41_ENGRAM_COALESCE_GAP_PAGES_RANK${RANK}="* ]]; then
++    RUN_ENV+=("DS41_ENGRAM_COALESCE_GAP_PAGES=${_kv#*=}")
++  elif [[ "$_kv" == "DS41_ENGRAM_READ_RINGS_L14_RANK${RANK}="* ]]; then
++    RUN_ENV+=("DS41_ENGRAM_READ_RINGS_L14=${_kv#*=}")
++  elif [[ "$_kv" == "DS41_ENGRAM_READ_RINGS_BY_PAGE_RANK${RANK}="* ]]; then
++    RUN_ENV+=("DS41_ENGRAM_READ_RINGS_BY_PAGE=${_kv#*=}")
++  elif [[ "$_kv" == "DS41_ENGRAM_READ_RINGS_LOOKAHEAD_RANK${RANK}="* ]]; then
++    RUN_ENV+=("DS41_ENGRAM_READ_RINGS_LOOKAHEAD=${_kv#*=}")
++  elif [[ "$_kv" == "DS41_ENGRAM_RING_DEPTH_RANK${RANK}="* ]]; then
++    RUN_ENV+=("DS41_ENGRAM_RING_DEPTH=${_kv#*=}")
+   fi
+ done
+ [ -s "$LOG" ] && mv -f "$LOG" "${LOG}.prev"
