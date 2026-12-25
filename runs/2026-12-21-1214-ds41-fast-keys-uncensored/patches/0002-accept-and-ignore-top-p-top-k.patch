@@ -1,0 +1,123 @@
+--- a/front/src/main.rs
++++ b/front/src/main.rs
+@@ -1202,6 +1202,23 @@
+ }
+ 
+ // Validate before tokenization and admission, regardless of the response transport.
++
++fn compat_ignore_top_pk() -> bool {
++    match std::env::var("DS41_COMPAT_IGNORE_TOP_PK") {
++        Ok(v) => matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"),
++        Err(_) => false,
++    }
++}
++
++fn log_compat_top_pk_once(top_p: f64, top_k: i32) {
++    static ONCE: std::sync::Once = std::sync::Once::new();
++    ONCE.call_once(|| {
++        eprintln!(
++            "ds41-serve: DS41_COMPAT_IGNORE_TOP_PK=1 enabled; clamping unsupported top_p/top_k (first seen: top_p={top_p}, top_k={top_k}) to top_p=1.0, top_k=0 for temperature > 0"
++        );
++    });
++}
++
+ fn parse_chat_req_params(root: &JsonVal, req_id: u64) -> Result<ffi::Ds41ReqParams, String> {
+     let invalid = |key: &str, message: &str| sampling_error(key, message, "invalid_parameter");
+     let number = |key: &str, default: f64| match root.get(key) {
+@@ -1219,8 +1236,8 @@
+             .ok_or_else(|| invalid(key, &format!("Expected an integer in [{min}, {max}]")))
+     };
+     let temperature = number("temperature", 1.0)?;
+-    let top_p = number("top_p", 1.0)?;
+-    let top_k = integer("top_k", 0, -1, i32::MAX)?;
++    let mut top_p = number("top_p", 1.0)?;
++    let mut top_k = integer("top_k", 0, -1, i32::MAX)?;
+     if temperature < 0.0 || !(temperature as f32).is_finite()
+         || (temperature > 0.0 && temperature as f32 == 0.0)
+     {
+@@ -1230,11 +1247,17 @@
+         return Err(invalid("top_p", "Expected top_p in (0, 1]"));
+     }
+     if temperature > 0.0 && (top_p < 1.0 || top_k > 0) {
+-        return Err(sampling_error(
+-            if top_p < 1.0 { "top_p" } else { "top_k" },
+-            "TP4 sampling with temperature > 0 requires top_p=1 and top_k=0 or -1",
+-            "unsupported_sampling_parameter",
+-        ));
++        if compat_ignore_top_pk() {
++            log_compat_top_pk_once(top_p, top_k);
++            top_p = 1.0;
++            top_k = 0;
++        } else {
++            return Err(sampling_error(
++                if top_p < 1.0 { "top_p" } else { "top_k" },
++                "TP4 sampling with temperature > 0 requires top_p=1 and top_k=0 or -1",
++                "unsupported_sampling_parameter",
++            ));
++        }
+     }
+     let seed = match root.get("seed") {
+         None | Some(JsonVal::Null) => Some(next_random_seed()),
+@@ -1446,9 +1469,9 @@
+         },
+         _ => return Err(anthropic_invalid_error("max_tokens: expected an integer >= 1")),
+     };
+-    let top_p = number("top_p", 1.0)?;
+-    let top_k = integer("top_k", 0, -1, i32::MAX)?;
+-    let default_temp = if top_p < 1.0 || top_k > 0 { 0.0 } else { 1.0 };
++    let mut top_p = number("top_p", 1.0)?;
++    let mut top_k = integer("top_k", 0, -1, i32::MAX)?;
++    let default_temp = if !compat_ignore_top_pk() && (top_p < 1.0 || top_k > 0) { 0.0 } else { 1.0 };
+     let temperature = number("temperature", default_temp)?;
+     if temperature < 0.0 || !(temperature as f32).is_finite()
+         || (temperature > 0.0 && temperature as f32 == 0.0)
+@@ -1459,9 +1482,15 @@
+         return Err(anthropic_invalid_error("top_p: expected a float in (0, 1]"));
+     }
+     if temperature > 0.0 && (top_p < 1.0 || top_k > 0) {
+-        return Err(anthropic_invalid_error(
+-            "TP4 sampling with temperature > 0 requires top_p=1 and top_k=0 or -1",
+-        ));
++        if compat_ignore_top_pk() {
++            log_compat_top_pk_once(top_p, top_k);
++            top_p = 1.0;
++            top_k = 0;
++        } else {
++            return Err(anthropic_invalid_error(
++                "TP4 sampling with temperature > 0 requires top_p=1 and top_k=0 or -1",
++            ));
++        }
+     }
+     let seed = match root.get("seed") {
+         None | Some(JsonVal::Null) => Some(next_random_seed()),
+@@ -9224,6 +9253,30 @@
+         assert!(check_live_serving_allowed(&prod_info, "/opt/libds41_fast.so", false).is_ok());
+     }
+ 
++
++    #[test]
++    fn test_compat_ignore_top_pk_env() {
++        let prev = std::env::var_os("DS41_COMPAT_IGNORE_TOP_PK");
++        std::env::set_var("DS41_COMPAT_IGNORE_TOP_PK", "1");
++        let ok_json = parse_json(r#"{"temperature":0.6,"top_p":0.95,"top_k":20,"messages":[{"role":"user","content":"hi"}]}"#).unwrap();
++        let params = parse_chat_req_params(&ok_json, 1).unwrap();
++        assert_eq!(params.temperature, 0.6_f32);
++        assert_eq!(params.top_p, 1.0_f32);
++        assert_eq!(params.top_k, 0);
++        // Invalid ranges must still be rejected
++        let bad_p = parse_json(r#"{"temperature":0.6,"top_p":1.5,"messages":[{"role":"user","content":"hi"}]}"#).unwrap();
++        assert!(parse_chat_req_params(&bad_p, 2).is_err());
++        let bad_k = parse_json(r#"{"temperature":0.6,"top_k":-2,"messages":[{"role":"user","content":"hi"}]}"#).unwrap();
++        assert!(parse_chat_req_params(&bad_k, 3).is_err());
++        // Restoring unset must restore default 400 behavior
++        std::env::remove_var("DS41_COMPAT_IGNORE_TOP_PK");
++        let rej = parse_chat_req_params(&ok_json, 4);
++        assert!(rej.is_err());
++        if let Some(v) = prev {
++            std::env::set_var("DS41_COMPAT_IGNORE_TOP_PK", v);
++        }
++    }
++
+     #[test]
+     fn test_pass5c_top_p_top_k_rejection_and_prometheus_metrics() {
+         let lib = default_lib_path();

@@ -1,0 +1,53 @@
+diff --git a/src/engine/09_engine_state.cuh b/src/engine/09_engine_state.cuh
+index ed94183..ac158ca 100644
+--- a/src/engine/09_engine_state.cuh
++++ b/src/engine/09_engine_state.cuh
+@@ -212,6 +212,9 @@ struct ds41_engine_t {
+     // Default on: reuses KV across requests of the same cache namespace. Cross-request state
+     // is meant for single-tenant deployments; set DS41_PREFIX_PARK=0 for multi-tenant serving.
+     bool prefix_park_enabled = ds41::default_on_unless_zero("DS41_PREFIX_PARK");
++    // Opt-in (default OFF): allow prefix-park checkpoint reuse for small follow-up continuations
++    // (skips only the 0-ULP cold-chunk class/provenance gates; keeps image/vision/exact-end checks).
++    bool prefix_gate_relaxed = false;
+     bool terminal_fault = false;     // latched on fatal cluster teardown to block subsequent graph/step execution
+     bool step_committed_mutation = false; // set once a step irreversibly mutates request/output state
+     bool end_early_enabled = true;   // Pass 6A: DS41_END_EARLY (default 1) — immediate DONE flush & slot release!
+diff --git a/src/engine/14_c_api.cuh b/src/engine/14_c_api.cuh
+index 62ea4e1..bd4ff5a 100644
+--- a/src/engine/14_c_api.cuh
++++ b/src/engine/14_c_api.cuh
+@@ -220,9 +220,13 @@ ds41_status_t ds41_engine_create(const ds41_init_cfg_t* cfg, ds41_engine_t** out
+                                  "for cached prefixes. Debug only: %s\n", cfg->rank, m, ds41::prefix_resume::kKernelClassMinRows,
+                          m < ds41::prefix_resume::kKernelClassMinRows ? "outputs may differ from a cold prefill" : "more rows are recomputed");
+         }
++        if (const char* pgr = std::getenv("DS41_PREFIX_GATE_RELAXED"); pgr && *pgr) {
++            eng->prefix_gate_relaxed = (std::atoi(pgr) != 0);
++        }
+         if (cfg->rank == 0 && eng->prefix_park_enabled) {
+-            std::fprintf(stderr, "[ds41_engine] rank=0 DS41_PREFIX_CANCEL_PARK=%d DS41_PREFIX_SHARE=%d\n",
+-                         eng->prefix_cancel_park_enabled ? 1 : 0, eng->prefix_share_enabled ? 1 : 0);
++            std::fprintf(stderr, "[ds41_engine] rank=0 DS41_PREFIX_CANCEL_PARK=%d DS41_PREFIX_SHARE=%d DS41_PREFIX_GATE_RELAXED=%d\n",
++                         eng->prefix_cancel_park_enabled ? 1 : 0, eng->prefix_share_enabled ? 1 : 0,
++                         eng->prefix_gate_relaxed ? 1 : 0);
+             if (cfg->enable_vision != 0u) {
+                 std::fprintf(stderr, "[ds41_engine] rank=0 DS41_PREFIX_XMODAL=%d\n", eng->prefix_xmodal_enabled ? 1 : 0);
+             }
+@@ -1918,6 +1922,18 @@ static ds41_status_t ds41_engine_submit_internal(
+                         park_gate = g;
+                         return true;
+                     }
++                    if (engine->prefix_gate_relaxed && m.hit_len < static_cast<int32_t>(prompt_len) &&
++                        (g.verdict == ds41::prefix_resume::CkptGate::kProvenance ||
++                         g.verdict == ds41::prefix_resume::CkptGate::kContinuationClass ||
++                         g.verdict == ds41::prefix_resume::CkptGate::kColdFinalClass)) {
++                        std::fprintf(stderr,
++                            "[ds41_engine] prefix_gate_relaxed req=%llu slot=%d ckpt=%d cached=%d reread=%zu P=%zu bypassed=%s\n",
++                            static_cast<unsigned long long>(params->request_id), m.slot_id, m.ckpt_id,
++                            m.hit_len, prompt_len - static_cast<size_t>(m.hit_len), prompt_len,
++                            ds41::prefix_resume::ckpt_gate_reason(g.verdict));
++                        park_gate = ds41::prefix_resume::CkptGateResult{ds41::prefix_resume::CkptGate::kAllow, 0};
++                        return true;
++                    }
+                     if (!gated.found) gated_reason = g.verdict;
+                     return false;
+                 },

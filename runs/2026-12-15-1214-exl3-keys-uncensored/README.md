@@ -1,11 +1,12 @@
-# DeepSeek-V4.1-Flash-1214 EXL3 4.0 bpw on TensorFold TP4, uncensored (Keys 1214 `wo_b` re-quantized to EXL3): the fleet default
+# DeepSeek-V4.1-Flash-1214 EXL3 4.0 bpw on TensorFold TP4, uncensored (Keys 1214 `wo_b` re-quantized to EXL3)
 
 Our EXL3 4.0 bpw pack of `deepseek-ai/DeepSeek-V4.1-Flash-1214`, served by the same TensorFold engine build as the native-weights lanes
 (`tf1214p`) across four DGX Sparks (TP4), with one change to the weights: the **Keys 1214 abliteration overlay** on
 `layers.10-35.attn.wo_b`, re-quantized from its FP8 form to EXL3 in the pack's own `wo_b` format. Everything else is the stock pack.
 Lane name: `exl1214k`.
 
-**Status: serving our fleet endpoint `:8000` since 2026-12-15 16:00 UTC.**
+**Status: rollback.** It served our fleet endpoint `:8000` from 2026-12-15 16:00 UTC until 2026-12-21, when the
+[ds41-fast lane](../2026-12-21-1214-ds41-fast-keys-uncensored/README.md) replaced it.
 - Served as `deepseek-v4.1-flash`, `glm-5.3-flash` and `DeepSeek-V4.1-Flash-1214`, with the same port, pool, context, streams and server
   flags as the native uncensored lane it replaced ([`tf1214k`](../2026-12-15-1214-tensorfold-keys-uncensored/README.md)), so no client
   changed anything. Thinking is off by default.
